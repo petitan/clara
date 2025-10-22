@@ -1,0 +1,82 @@
+{
+  "module": "AuditDemo",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "safe_divide",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {
+          "condition": {
+            "operation": "not_equal",
+            "operands": ["b", 0.0]
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": [
+              "result",
+              {"operation": "divide", "operands": ["a", "b"]}
+            ]
+          }
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "divide",
+            "operands": ["a", "b"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "main",
+      "params": [{"name": "x", "type": "number"}],
+      "returns": "number",
+      "requires": [
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["x", 0.0]
+          }
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["result", "x"]
+          }
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "add",
+            "operands": [
+              "x",
+              {
+                "statement": "call",
+                "function": "safe_divide",
+                "args": ["x", 2.0]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

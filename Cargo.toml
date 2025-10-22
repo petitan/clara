@@ -14,6 +14,7 @@ clap = { version = "4.0", features = ["derive"] }
 colored = "2.0"
 sha2 = "0.10"        # SHA256 for audit trail integrity (R7)
 petgraph = "0.6"     # Call graph analysis for recursion detection (R4)
+tabled = "0.14"      # Table formatting for audit-reader CLI
 
 [dev-dependencies]
 wasmparser = "0.121"  # For parsing WASM binaries in tests
@@ -21,6 +22,10 @@ wasmparser = "0.121"  # For parsing WASM binaries in tests
 [[bin]]
 name = "clara"
 path = "src/main.rs"
+
+[[bin]]
+name = "audit-reader"
+path = "src/bin/audit_reader.rs"
 
 [lib]
 name = "clara_compiler"
