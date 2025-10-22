@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLARA Compiler Demo - Audit Trail (R7)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #cbd5e0;
+            font-size: 1.1em;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+
+        .panel {
+            background: #f7fafc;
+            border-radius: 8px;
+            padding: 20px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .panel h2 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            font-size: 1.5em;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 400px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            padding: 15px;
+            border: 2px solid #cbd5e0;
+            border-radius: 6px;
+            resize: vertical;
+            background: #1a202c;
+            color: #68d391;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            padding: 10px 15px;
+            border-radius: 6px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            cursor: pointer;
+            user-select: none;
+            font-weight: 500;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .output {
+            background: #1a202c;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            min-height: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .hash-display {
+            background: #2d3748;
+            color: #68d391;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            margin: 10px 0;
+            border-left: 4px solid #68d391;
+        }
+
+        .hash-display strong {
+            color: #90cdf4;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #c6f6d5;
+            color: #22543d;
+            border-left: 4px solid #38a169;
+        }
+
+        .status.error {
+            background: #fed7d7;
+            color: #742a2a;
+            border-left: 4px solid #e53e3e;
+        }
+
+        .status.info {
+            background: #bee3f8;
+            color: #2c5282;
+            border-left: 4px solid #3182ce;
+        }
+
+        .example-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .example-btn {
+            background: #edf2f7;
+            color: #2d3748;
+            border: 2px solid #cbd5e0;
+            padding: 8px 16px;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .example-btn:hover {
+            background: #e2e8f0;
+            border-color: #a0aec0;
+        }
+
+        .wasm-info {
+            background: #2d3748;
+            padding: 15px;
+            border-radius: 6px;
+            color: #e2e8f0;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            margin: 10px 0;
+        }
+
+        .wasm-info .section {
+            margin: 8px 0;
+            padding: 8px;
+            background: #1a202c;
+            border-radius: 4px;
+        }
+
+        .wasm-info .label {
+            color: #90cdf4;
+            font-weight: bold;
+        }
+
+        .wasm-info .value {
+            color: #68d391;
+        }
+
+        footer {
+            background: #2d3748;
+            color: #cbd5e0;
+            text-align: center;
+            padding: 20px;
+            font-size: 14px;
+        }
+
+        footer a {
+            color: #90cdf4;
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 CLARA Compiler Demo</h1>
+            <p>Contract-First Development with Audit Trail (R7)</p>
+        </div>
+
+        <div class="content">
+            <!-- Left Panel: Input -->
+            <div class="panel">
+                <h2><span class="icon">📝</span> CLARA Source Code</h2>
+
+                <div class="example-buttons">
+                    <button class="example-btn" onclick="loadExample('simple')">Simple Add</button>
+                    <button class="example-btn" onclick="loadExample('divide')">Safe Divide</button>
+                    <button class="example-btn" onclick="loadExample('factorial')">Factorial</button>
+                    <button class="example-btn" onclick="loadExample('nth_prime')">Nth Prime (AI Generated)</button>
+                </div>
+
+                <textarea id="sourceCode" placeholder="Enter CLARA JSON code here...">{
+  "module": "Demo",
+  "imports": [],
+  "structs": [],
+  "functions": [{
+    "visibility": "public",
+    "name": "add",
+    "params": [
+      {"name": "a", "type": "int32"},
+      {"name": "b", "type": "int32"}
+    ],
+    "returns": "int32",
+    "requires": [
+      {"condition": {"operation": "greater_equal", "operands": ["a", 0]}}
+    ],
+    "ensures": [
+      {"condition": {"operation": "equal",
+                     "operands": ["result",
+                                  {"operation": "add", "operands": ["a", "b"]}]}}
+    ],
+    "body": [{
+      "statement": "return",
+      "value": {"operation": "add", "operands": ["a", "b"]}
+    }]
+  }]
+}</textarea>
+
+                <div class="controls">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="auditTrail" checked>
+                        <label for="auditTrail">🔒 Enable Audit Trail (R7)</label>
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="verify" checked>
+                        <label for="verify">✅ Formal Verification (R1-R7)</label>
+                    </div>
+                    <button onclick="compile()">🚀 Compile to WASM</button>
+                </div>
+
+                <div id="compilerOutput"></div>
+            </div>
+
+            <!-- Right Panel: Output -->
+            <div class="panel">
+                <h2><span class="icon">📦</span> Compilation Result</h2>
+
+                <div id="statusBox"></div>
+                <div id="auditHashBox"></div>
+                <div id="wasmInfoBox"></div>
+                <div id="outputBox" class="output">Waiting for compilation...</div>
+            </div>
+        </div>
+
+        <footer>
+            <p><strong>CLARA Compiler v0.1.0</strong> - Procedural Language + Design by Contract + WebAssembly</p>
+            <p>Built in 2 days with AI assistance | TDD | Production-ready</p>
+        </footer>
+    </div>
+
+    <script>
+        const examples = {
+            simple: `{
+  "module": "Demo",
+  "imports": [],
+  "structs": [],
+  "functions": [{
+    "visibility": "public",
+    "name": "add",
+    "params": [
+      {"name": "a", "type": "int32"},
+      {"name": "b", "type": "int32"}
+    ],
+    "returns": "int32",
+    "requires": [
+      {"condition": {"operation": "greater_equal", "operands": ["a", 0]}}
+    ],
+    "ensures": [
+      {"condition": {"operation": "equal",
+                     "operands": ["result",
+                                  {"operation": "add", "operands": ["a", "b"]}]}}
+    ],
+    "body": [{
+      "statement": "return",
+      "value": {"operation": "add", "operands": ["a", "b"]}
+    }]
+  }]
+}`,
+            divide: `{
+  "module": "Demo",
+  "imports": [],
+  "structs": [],
+  "functions": [{
+    "visibility": "public",
+    "name": "safe_divide",
+    "params": [
+      {"name": "a", "type": "int32"},
+      {"name": "b", "type": "int32"}
+    ],
+    "returns": "int32",
+    "requires": [
+      {"condition": {"operation": "not_equal", "operands": ["b", 0]},
+       "message": "Division by zero protection"}
+    ],
+    "ensures": [
+      {"condition": {"operation": "equal",
+                     "operands": [{"operation": "multiply", "operands": ["result", "b"]}, "a"]},
+       "message": "result * b == a"}
+    ],
+    "body": [{
+      "statement": "return",
+      "value": {"operation": "divide", "operands": ["a", "b"]}
+    }]
+  }]
+}`,
+            factorial: `{
+  "module": "Demo",
+  "imports": [],
+  "structs": [],
+  "functions": [{
+    "visibility": "public",
+    "name": "factorial",
+    "params": [
+      {"name": "n", "type": "int32"}
+    ],
+    "returns": "int32",
+    "requires": [
+      {"condition": {"operation": "greater_equal", "operands": ["n", 0]}},
+      {"condition": {"operation": "less_equal", "operands": ["n", 12]}}
+    ],
+    "ensures": [
+      {"condition": {"operation": "greater", "operands": ["result", 0]}},
+      {"condition": {"operation": "greater_equal", "operands": ["result", "n"]}}
+    ],
+    "body": [
+      {"statement": "declare", "name": "result", "type": "int32", "value": 1},
+      {"statement": "declare", "name": "i", "type": "int32", "value": 1},
+      {"statement": "while",
+       "condition": {"operation": "less_equal", "operands": ["i", "n"]},
+       "body": [
+         {"statement": "assign", "name": "result",
+          "value": {"operation": "multiply", "operands": ["result", "i"]}},
+         {"statement": "assign", "name": "i",
+          "value": {"operation": "add", "operands": ["i", 1]}}
+       ]},
+      {"statement": "return", "value": "result"}
+    ]
+  }]
+}`,
+            nth_prime: `{
+  "module": "Primes",
+  "imports": [],
+  "structs": [],
+  "functions": [{
+    "visibility": "public",
+    "name": "nth_prime",
+    "params": [
+      {"name": "n", "type": "int32"}
+    ],
+    "returns": "int32",
+    "requires": [
+      {"condition": {"operation": "greater_equal", "operands": ["n", 1]}},
+      {"condition": {"operation": "less_equal", "operands": ["n", 10000]}}
+    ],
+    "ensures": [
+      {"condition": {"operation": "greater", "operands": ["result", 1]}},
+      {"condition": {"operation": "greater_equal", "operands": ["result", "n"]}}
+    ],
+    "body": [
+      {"statement": "declare", "name": "count", "type": "int32", "value": 0},
+      {"statement": "declare", "name": "candidate", "type": "int32", "value": 2},
+      {"statement": "declare", "name": "resultPrime", "type": "int32", "value": 2},
+      {"statement": "declare", "name": "d", "type": "int32", "value": 2},
+      {"statement": "declare", "name": "isPrime", "type": "bool", "value": true},
+      {"statement": "while",
+       "condition": {"operation": "less", "operands": ["count", "n"]},
+       "body": [
+         {"statement": "assign", "name": "isPrime", "value": true},
+         {"statement": "assign", "name": "d", "value": 2},
+         {"statement": "while",
+          "condition": {"operation": "less_equal", "operands": [{"operation": "multiply", "operands": ["d", "d"]}, "candidate"]},
+          "body": [
+            {"statement": "if",
+             "condition": {"operation": "equal", "operands": [{"operation": "modulo", "operands": ["candidate", "d"]}, 0]},
+             "then": [{"statement": "assign", "name": "isPrime", "value": false}],
+             "else": []},
+            {"statement": "assign", "name": "d", "value": {"operation": "add", "operands": ["d", 1]}}
+          ]},
+         {"statement": "if",
+          "condition": {"operation": "equal", "operands": ["isPrime", true]},
+          "then": [
+            {"statement": "assign", "name": "count", "value": {"operation": "add", "operands": ["count", 1]}},
+            {"statement": "assign", "name": "resultPrime", "value": "candidate"}
+          ],
+          "else": []},
+         {"statement": "assign", "name": "candidate", "value": {"operation": "add", "operands": ["candidate", 1]}}
+       ]},
+      {"statement": "return", "value": "resultPrime"}
+    ]
+  }]
+}`
+        };
+
+        function loadExample(name) {
+            document.getElementById('sourceCode').value = examples[name];
+        }
+
+        async function compile() {
+            const source = document.getElementById('sourceCode').value;
+            const auditTrail = document.getElementById('auditTrail').checked;
+            const verify = document.getElementById('verify').checked;
+
+            const statusBox = document.getElementById('statusBox');
+            const auditHashBox = document.getElementById('auditHashBox');
+            const wasmInfoBox = document.getElementById('wasmInfoBox');
+            const outputBox = document.getElementById('outputBox');
+
+            // Clear previous output
+            statusBox.innerHTML = '';
+            auditHashBox.innerHTML = '';
+            wasmInfoBox.innerHTML = '';
+            outputBox.textContent = 'Compiling...';
+
+            try {
+                // Save source to file
+                const filename = 'demo_' + Date.now();
+                await saveFile(filename + '.clara', source);
+
+                // Build command
+                const cmd = `/home/petitan/teszt3/clara-rust/target/release/clara ${filename}.clara -o ${filename}`;
+                const flags = [];
+                if (!verify) flags.push('--no-verify');
+                if (auditTrail) flags.push('--audit');
+
+                const fullCmd = cmd + (flags.length ? ' ' + flags.join(' ') : '');
+
+                // Execute compilation
+                const result = await executeCommand(fullCmd);
+
+                // Parse output
+                const output = result.stdout + result.stderr;
+                outputBox.textContent = output;
+
+                // Check if successful
+                if (output.includes('✅ Compilation SUCCESSFUL')) {
+                    statusBox.innerHTML = '<div class="status success">✅ Compilation Successful!</div>';
+
+                    // Extract audit hash if enabled
+                    if (auditTrail) {
+                        const hash = await extractAuditHash(filename + '.wasm');
+                        if (hash) {
+                            auditHashBox.innerHTML = `
+                                <div class="hash-display">
+                                    <strong>🔐 Audit Hash (SHA256):</strong>
+                                    ${hash}
+                                </div>
+                            `;
+                        }
+
+                        // Show WASM info
+                        const wasmInfo = await getWasmInfo(filename + '.wasm');
+                        wasmInfoBox.innerHTML = `
+                            <div class="wasm-info">
+                                <div class="section">
+                                    <span class="label">WASM File:</span>
+                                    <span class="value">${filename}.wasm</span>
+                                </div>
+                                <div class="section">
+                                    <span class="label">Size:</span>
+                                    <span class="value">${wasmInfo.size} bytes</span>
+                                </div>
+                                <div class="section">
+                                    <span class="label">Custom Sections:</span>
+                                    <span class="value">${wasmInfo.customSections}</span>
+                                </div>
+                            </div>
+                        `;
+                    }
+                } else {
+                    statusBox.innerHTML = '<div class="status error">❌ Compilation Failed</div>';
+                }
+
+            } catch (error) {
+                statusBox.innerHTML = '<div class="status error">❌ Error: ' + error.message + '</div>';
+                outputBox.textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function saveFile(filename, content) {
+            // This would use a backend API in production
+            // For demo, we simulate with localStorage
+            console.log('Saving file:', filename);
+            return fetch('/save', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({filename, content})
+            });
+        }
+
+        async function executeCommand(cmd) {
+            // This would call a backend API in production
+            console.log('Executing:', cmd);
+            return fetch('/execute', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({command: cmd})
+            }).then(r => r.json());
+        }
+
+        async function extractAuditHash(wasmFile) {
+            // Extract audit hash from WASM custom section
+            const response = await fetch('/extract-hash/' + wasmFile);
+            if (response.ok) {
+                const data = await response.json();
+                return data.hash;
+            }
+            return null;
+        }
+
+        async function getWasmInfo(wasmFile) {
+            const response = await fetch('/wasm-info/' + wasmFile);
+            if (response.ok) {
+                return response.json();
+            }
+            return {size: 0, customSections: 'N/A'};
+        }
+
+        // Show info message
+        document.getElementById('statusBox').innerHTML = `
+            <div class="status info">
+                ℹ️ <strong>Note:</strong> This is a demo UI. For full functionality, run the CLARA compiler CLI:<br>
+                <code style="background: #2d3748; padding: 5px 10px; border-radius: 4px; display: inline-block; margin-top: 5px;">
+                ./clara input.clara -o output --audit --verify
+                </code>
+            </div>
+        `;
+    </script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+{
+  "module": "mean_demo",
+  "imports": ["wasi_snapshot_preview1::fd_write"],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "compute_mean",
+      "params": [
+        {"name": "a", "type": "float64"},
+        {"name": "b", "type": "float64"},
+        {"name": "c", "type": "float64"}
+      ],
+      "returns": "float64",
+      "requires": [
+        {"condition": {"operation": "greater_equal", "operands": ["a", 0.0]},
+         "message": "Values must be non-negative"},
+        {"condition": {"operation": "greater_equal", "operands": ["b", 0.0]},
+         "message": "Values must be non-negative"},
+        {"condition": {"operation": "greater_equal", "operands": ["c", 0.0]},
+         "message": "Values must be non-negative"}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater_equal", "operands": ["result", 0.0]},
+         "message": "Mean must be non-negative"}
+      ],
+      "body": [
+        {"statement": "declare", "name": "sum", "type": "float64",
+         "value": {"operation": "add", "operands": [
+           {"operation": "add", "operands": ["a", "b"]},
+           "c"
+         ]}},
+
+        {"statement": "return",
+         "value": {"operation": "divide", "operands": ["sum", 3.0]}}
+      ]
+    },
+
+    {
+      "visibility": "public",
+      "name": "compute_variance",
+      "params": [
+        {"name": "a", "type": "float64"},
+        {"name": "b", "type": "float64"},
+        {"name": "c", "type": "float64"},
+        {"name": "mean", "type": "float64"}
+      ],
+      "returns": "float64",
+      "requires": [
+        {"condition": {"operation": "greater_equal", "operands": ["mean", 0.0]},
+         "message": "Mean must be non-negative"}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater_equal", "operands": ["result", 0.0]},
+         "message": "Variance must be non-negative"}
+      ],
+      "body": [
+        {"statement": "declare", "name": "d1", "type": "float64",
+         "value": {"operation": "subtract", "operands": ["a", "mean"]}},
+        {"statement": "declare", "name": "d2", "type": "float64",
+         "value": {"operation": "subtract", "operands": ["b", "mean"]}},
+        {"statement": "declare", "name": "d3", "type": "float64",
+         "value": {"operation": "subtract", "operands": ["c", "mean"]}},
+
+        {"statement": "declare", "name": "sum_sq", "type": "float64",
+         "value": {"operation": "add", "operands": [
+           {"operation": "add", "operands": [
+             {"operation": "multiply", "operands": ["d1", "d1"]},
+             {"operation": "multiply", "operands": ["d2", "d2"]}
+           ]},
+           {"operation": "multiply", "operands": ["d3", "d3"]}
+         ]}},
+
+        {"statement": "return",
+         "value": {"operation": "divide", "operands": ["sum_sq", 2.0]}}
+      ]
+    },
+
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "body": [
+        {"statement": "print", "value": "=== Statistics Demo (without arrays) ==="},
+        {"statement": "print", "value": "Data: 1.0, 2.0, 4.0"},
+
+        {"statement": "declare", "name": "mean", "type": "float64",
+         "value": {"call": {"function": "compute_mean", "args": [1.0, 2.0, 4.0]}}},
+
+        {"statement": "print", "value": "Mean:"},
+        {"statement": "print", "value": "mean"},
+
+        {"statement": "declare", "name": "variance", "type": "float64",
+         "value": {"call": {"function": "compute_variance", "args": [1.0, 2.0, 4.0, "mean"]}}},
+
+        {"statement": "print", "value": "Variance:"},
+        {"statement": "print", "value": "variance"}
+      ]
+    }
+  ]
+}

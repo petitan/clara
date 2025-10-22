@@ -1,0 +1,111 @@
+{
+  "module": "interactive_echo",
+  "imports": [
+    "wasi_snapshot_preview1::fd_read",
+    "wasi_snapshot_preview1::fd_write"
+  ],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "echo_once",
+      "params": [],
+      "returns": "int32",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "stdin",
+          "type": "int32",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "stdout",
+          "type": "int32",
+          "value": 1
+        },
+        {
+          "statement": "declare",
+          "name": "buffer_ptr",
+          "type": "int32",
+          "value": 1000
+        },
+        {
+          "statement": "declare",
+          "name": "buffer_len",
+          "type": "int32",
+          "value": 256
+        },
+        {
+          "statement": "declare",
+          "name": "bytes_read_ptr",
+          "type": "int32",
+          "value": 2000
+        },
+        {
+          "statement": "declare",
+          "name": "bytes_written_ptr",
+          "type": "int32",
+          "value": 2004
+        },
+        {
+          "statement": "declare",
+          "name": "read_result",
+          "type": "int32"
+        },
+        {
+          "statement": "declare",
+          "name": "write_result",
+          "type": "int32"
+        },
+        {
+          "statement": "assign",
+          "name": "read_result",
+          "value": {
+            "external_module": "wasi_snapshot_preview1",
+            "external_function": "fd_read",
+            "args": ["stdin", "buffer_ptr", "buffer_len", "bytes_read_ptr"]
+          }
+        },
+        {
+          "statement": "assign",
+          "name": "write_result",
+          "value": {
+            "external_module": "wasi_snapshot_preview1",
+            "external_function": "fd_write",
+            "args": ["stdout", "buffer_ptr", "buffer_len", "bytes_written_ptr"]
+          }
+        },
+        {
+          "statement": "return",
+          "value": "read_result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": "=== Interactive Echo Ready ===\n"
+        },
+        {
+          "statement": "print",
+          "value": "Type something and press Enter!\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,391 @@
+{
+  "module": "visual_demo",
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [
+        {"condition": true}
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": "\n╔═══════════════════════════════════════════════════════════╗\n"
+        },
+        {
+          "statement": "print",
+          "value": "║        ██████╗██╗      █████╗ ██████╗  █████╗            ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║       ██╔════╝██║     ██╔══██╗██╔══██╗██╔══██╗           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║       ██║     ██║     ███████║██████╔╝███████║           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║       ██║     ██║     ██╔══██║██╔══██╗██╔══██║           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║       ╚██████╗███████╗██║  ██║██║  ██║██║  ██║           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║        ╚═════╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "╚═══════════════════════════════════════════════════════════╝\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n🔥 ANIMATED VISUAL DEMO\n\n"
+        },
+        {
+          "statement": "print",
+          "value": "📊 Progress Bar (50 blocks):\n["
+        },
+        {
+          "statement": "for",
+          "variable": "p",
+          "type": "number",
+          "start": 1,
+          "end": 51,
+          "body": [
+            {
+              "statement": "print",
+              "value": "█"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "] 100%\n\n"
+        },
+        {
+          "statement": "print",
+          "value": "🎨 Pyramid Pattern:\n"
+        },
+        {
+          "statement": "print",
+          "value": "          *\n"
+        },
+        {
+          "statement": "print",
+          "value": "         ***\n"
+        },
+        {
+          "statement": "print",
+          "value": "        *****\n"
+        },
+        {
+          "statement": "print",
+          "value": "       *******\n"
+        },
+        {
+          "statement": "print",
+          "value": "      *********\n"
+        },
+        {
+          "statement": "print",
+          "value": "     ***********\n"
+        },
+        {
+          "statement": "print",
+          "value": "    *************\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n📈 Bar Chart:\n"
+        },
+        {
+          "statement": "print",
+          "value": "Data A: "
+        },
+        {
+          "statement": "for",
+          "variable": "a",
+          "type": "number",
+          "start": 1,
+          "end": 31,
+          "body": [
+            {
+              "statement": "print",
+              "value": "█"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": " 30\n"
+        },
+        {
+          "statement": "print",
+          "value": "Data B: "
+        },
+        {
+          "statement": "for",
+          "variable": "b",
+          "type": "number",
+          "start": 1,
+          "end": 46,
+          "body": [
+            {
+              "statement": "print",
+              "value": "█"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": " 45\n"
+        },
+        {
+          "statement": "print",
+          "value": "Data C: "
+        },
+        {
+          "statement": "for",
+          "variable": "c",
+          "type": "number",
+          "start": 1,
+          "end": 21,
+          "body": [
+            {
+              "statement": "print",
+              "value": "█"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": " 20\n"
+        },
+        {
+          "statement": "print",
+          "value": "Data D: "
+        },
+        {
+          "statement": "for",
+          "variable": "d",
+          "type": "number",
+          "start": 1,
+          "end": 51,
+          "body": [
+            {
+              "statement": "print",
+              "value": "█"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": " 50\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n🌟 Diamond Pattern:\n"
+        },
+        {
+          "statement": "print",
+          "value": "      ◆\n"
+        },
+        {
+          "statement": "print",
+          "value": "     ◆◆◆\n"
+        },
+        {
+          "statement": "print",
+          "value": "    ◆◆◆◆◆\n"
+        },
+        {
+          "statement": "print",
+          "value": "   ◆◆◆◆◆◆◆\n"
+        },
+        {
+          "statement": "print",
+          "value": "  ◆◆◆◆◆◆◆◆◆\n"
+        },
+        {
+          "statement": "print",
+          "value": "   ◆◆◆◆◆◆◆\n"
+        },
+        {
+          "statement": "print",
+          "value": "    ◆◆◆◆◆\n"
+        },
+        {
+          "statement": "print",
+          "value": "     ◆◆◆\n"
+        },
+        {
+          "statement": "print",
+          "value": "      ◆\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n🎯 Loading Animation Frames:\n"
+        },
+        {
+          "statement": "print",
+          "value": "Frame 1: ["
+        },
+        {
+          "statement": "for",
+          "variable": "f1",
+          "type": "number",
+          "start": 1,
+          "end": 11,
+          "body": [
+            {
+              "statement": "print",
+              "value": "█"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "          ] 25%\n"
+        },
+        {
+          "statement": "print",
+          "value": "Frame 2: ["
+        },
+        {
+          "statement": "for",
+          "variable": "f2",
+          "type": "number",
+          "start": 1,
+          "end": 21,
+          "body": [
+            {
+              "statement": "print",
+              "value": "█"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "     ] 50%\n"
+        },
+        {
+          "statement": "print",
+          "value": "Frame 3: ["
+        },
+        {
+          "statement": "for",
+          "variable": "f3",
+          "type": "number",
+          "start": 1,
+          "end": 31,
+          "body": [
+            {
+              "statement": "print",
+              "value": "█"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "] 75%\n"
+        },
+        {
+          "statement": "print",
+          "value": "Frame 4: ["
+        },
+        {
+          "statement": "for",
+          "variable": "f4",
+          "type": "number",
+          "start": 1,
+          "end": 41,
+          "body": [
+            {
+              "statement": "print",
+              "value": "█"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "] 100% ✓\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n🔲 Grid Pattern (10x5):\n"
+        },
+        {
+          "statement": "for",
+          "variable": "row",
+          "type": "number",
+          "start": 1,
+          "end": 6,
+          "body": [
+            {
+              "statement": "for",
+              "variable": "col",
+              "type": "number",
+              "start": 1,
+              "end": 11,
+              "body": [
+                {
+                  "statement": "print",
+                  "value": "▓▓"
+                }
+              ]
+            },
+            {
+              "statement": "print",
+              "value": "\n"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "\n⚡ Wave Pattern:\n"
+        },
+        {
+          "statement": "print",
+          "value": "     ██    ██    ██    ██    ██\n"
+        },
+        {
+          "statement": "print",
+          "value": "   ██  ████  ████  ████  ████  ██\n"
+        },
+        {
+          "statement": "print",
+          "value": " ██                              ██\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n🌈 Gradient Blocks:\n"
+        },
+        {
+          "statement": "print",
+          "value": "█████ ▓▓▓▓▓ ▒▒▒▒▒ ░░░░░      \n"
+        },
+        {
+          "statement": "print",
+          "value": "\n═══════════════════════════════════════════════════════════\n"
+        },
+        {
+          "statement": "print",
+          "value": "⚡ This is 100% CLARA - Dynamic loops creating patterns!\n"
+        },
+        {
+          "statement": "print",
+          "value": "🚀 Running in WebAssembly\n"
+        },
+        {
+          "statement": "print",
+          "value": "═══════════════════════════════════════════════════════════\n\n"
+        }
+      ]
+    }
+  ]
+}

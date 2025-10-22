@@ -1,0 +1,193 @@
+{
+  "module": "Test.BoolOps",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "is_in_range",
+      "params": [
+        {"name": "x", "type": "number"},
+        {"name": "min", "type": "number"},
+        {"name": "max", "type": "number"}
+      ],
+      "returns": "bool",
+      "ensures": [
+        {
+          "condition": {
+            "operation": "or",
+            "operands": [
+              {
+                "operation": "not",
+                "operands": ["result"]
+              },
+              {
+                "operation": "and",
+                "operands": [
+                  {
+                    "operation": "greater_equal",
+                    "operands": ["x", "min"]
+                  },
+                  {
+                    "operation": "less_equal",
+                    "operands": ["x", "max"]
+                  }
+                ]
+              }
+            ]
+          },
+          "message": "If result is true, then x must be in range [min, max]"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "above_min",
+          "type": "bool",
+          "value": {
+            "operation": "greater_equal",
+            "operands": ["x", "min"]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "below_max",
+          "type": "bool",
+          "value": {
+            "operation": "less_equal",
+            "operands": ["x", "max"]
+          }
+        },
+        {
+          "statement": "return",
+          "value": {
+            "operation": "and",
+            "operands": ["above_min", "below_max"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "is_valid",
+      "params": [
+        {"name": "age", "type": "number"},
+        {"name": "has_license", "type": "bool"}
+      ],
+      "returns": "bool",
+      "ensures": [
+        {
+          "condition": {
+            "operation": "or",
+            "operands": [
+              {
+                "operation": "not",
+                "operands": ["result"]
+              },
+              {
+                "operation": "and",
+                "operands": [
+                  {
+                    "operation": "greater_equal",
+                    "operands": ["age", 18]
+                  },
+                  "has_license"
+                ]
+              }
+            ]
+          },
+          "message": "If result is true, then age >= 18 and has_license must be true"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "is_adult",
+          "type": "bool",
+          "value": {
+            "operation": "greater_equal",
+            "operands": ["age", 18]
+          }
+        },
+        {
+          "statement": "return",
+          "value": {
+            "operation": "and",
+            "operands": ["is_adult", "has_license"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "can_access",
+      "params": [
+        {"name": "is_member", "type": "bool"},
+        {"name": "is_guest", "type": "bool"}
+      ],
+      "returns": "bool",
+      "ensures": [
+        {
+          "condition": {
+            "operation": "or",
+            "operands": [
+              {
+                "operation": "not",
+                "operands": ["result"]
+              },
+              {
+                "operation": "or",
+                "operands": ["is_member", "is_guest"]
+              }
+            ]
+          },
+          "message": "If result is true, then is_member or is_guest must be true"
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "or",
+            "operands": ["is_member", "is_guest"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "is_locked",
+      "params": [
+        {"name": "is_open", "type": "bool"}
+      ],
+      "returns": "bool",
+      "ensures": [
+        {
+          "condition": {
+            "operation": "or",
+            "operands": [
+              {
+                "operation": "not",
+                "operands": ["result"]
+              },
+              {
+                "operation": "not",
+                "operands": ["is_open"]
+              }
+            ]
+          },
+          "message": "If result is true, then is_open must be false"
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "not",
+            "operands": ["is_open"]
+          }
+        }
+      ]
+    }
+  ]
+}

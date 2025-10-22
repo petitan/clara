@@ -1,0 +1,20 @@
+{
+  "module": "print_test",
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [
+        {"condition": true}
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": "Hello from WASI!"
+        }
+      ]
+    }
+  ]
+}

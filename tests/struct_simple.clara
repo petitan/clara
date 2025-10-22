@@ -1,0 +1,57 @@
+{
+  "module": "struct_simple",
+  "imports": [],
+  "structs": [
+    {
+      "visibility": "public",
+      "struct": "Point",
+      "fields": [
+        {"name": "x", "type": "float64"},
+        {"name": "y", "type": "float64"}
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_struct_literal",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "p",
+          "type": "Point",
+          "value": {
+            "struct_name": "Point",
+            "fields": [
+              {"name": "x", "value": 3.0},
+              {"name": "y", "value": 4.0}
+            ]
+          }
+        },
+        {
+          "statement": "print",
+          "value": 42
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "call",
+          "function": "test_struct_literal",
+          "args": []
+        }
+      ]
+    }
+  ]
+}

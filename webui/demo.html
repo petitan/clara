@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>CLARA Spectacular Demo</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #0a0a0a;
+      color: #00ff00;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    #output {
+      white-space: pre;
+      background: #000;
+      border: 2px solid #00ff00;
+      padding: 20px;
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+    }
+    .info {
+      color: #ffff00;
+      margin-bottom: 10px;
+      text-align: center;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="info">⚡ 100% CLARA Program - Running in Browser via WASI ⚡</div>
+  <div id="output"></div>
+  <script>
+    // WASI fd_write polyfill for browser
+    const output = document.getElementById('output');
+
+    const wasiImports = {
+      wasi_snapshot_preview1: {
+        fd_write: (fd, iov, iovcnt, pwritten) => {
+          if (fd !== 1) return -1; // only stdout
+
+          const memory = wasmModule.exports.memory;
+          const view = new DataView(memory.buffer);
+          const decoder = new TextDecoder();
+
+          let written = 0;
+          for (let i = 0; i < iovcnt; i++) {
+            const ptr = view.getUint32(iov + i * 8, true);
+            const len = view.getUint32(iov + i * 8 + 4, true);
+            const bytes = new Uint8Array(memory.buffer, ptr, len);
+            const text = decoder.decode(bytes);
+            output.textContent += text;
+            written += len;
+          }
+
+          view.setUint32(pwritten, written, true);
+          return 0;
+        }
+      }
+    };
+
+    let wasmModule;
+
+    // Load and run CLARA program
+    WebAssembly.instantiateStreaming(fetch('demo_spectacular.wasm'), wasiImports)
+      .then(result => {
+        wasmModule = result.instance;
+        wasmModule.exports._start();
+      })
+      .catch(err => {
+        output.textContent = 'Error loading WASM: ' + err;
+        console.error(err);
+      });
+  </script>
+</body>
+</html>

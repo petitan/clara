@@ -1,0 +1,279 @@
+{
+  "module": "type_system_test",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_int32",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "x",
+          "type": "int32",
+          "value": 42
+        },
+        {
+          "statement": "declare",
+          "name": "y",
+          "type": "int32",
+          "value": -100
+        },
+        {
+          "statement": "declare",
+          "name": "z",
+          "type": "int32",
+          "value": 0
+        },
+        {
+          "statement": "assign",
+          "name": "z",
+          "value": {"operation": "add", "operands": ["x", "y"]}
+        },
+        {
+          "statement": "print",
+          "value": "z"
+        },
+        {
+          "statement": "assign",
+          "name": "z",
+          "value": {"operation": "multiply", "operands": ["x", "y"]}
+        },
+        {
+          "statement": "print",
+          "value": "z"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_float64",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "pi",
+          "type": "float64",
+          "value": 3.14159
+        },
+        {
+          "statement": "declare",
+          "name": "e",
+          "type": "float64",
+          "value": 2.71828
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "float64",
+          "value": 0.0
+        },
+        {
+          "statement": "assign",
+          "name": "result",
+          "value": {"operation": "add", "operands": ["pi", "e"]}
+        },
+        {
+          "statement": "print",
+          "value": "result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_int64",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "big1",
+          "type": "int64",
+          "value": 9223372036854775807
+        },
+        {
+          "statement": "print",
+          "value": "big1"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_float32",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "small",
+          "type": "float32",
+          "value": 1.5
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "float32",
+          "value": 0.0
+        },
+        {
+          "statement": "assign",
+          "name": "result",
+          "value": {"operation": "add", "operands": ["small", "small"]}
+        },
+        {
+          "statement": "print",
+          "value": "result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_number_compat",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "old_style",
+          "type": "number",
+          "value": 42.5
+        },
+        {
+          "statement": "declare",
+          "name": "new_style",
+          "type": "float64",
+          "value": 42.5
+        },
+        {
+          "statement": "print",
+          "value": "old_style"
+        },
+        {
+          "statement": "print",
+          "value": "new_style"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_int32_comparison",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "x",
+          "type": "int32",
+          "value": 42
+        },
+        {
+          "statement": "declare",
+          "name": "y",
+          "type": "int32",
+          "value": 100
+        },
+        {
+          "statement": "if",
+          "condition": {"operation": "less", "operands": ["x", "y"]},
+          "then": [
+            {
+              "statement": "print",
+              "value": 1
+            }
+          ],
+          "else": []
+        },
+        {
+          "statement": "if",
+          "condition": {"operation": "equal", "operands": ["x", 42]},
+          "then": [
+            {
+              "statement": "print",
+              "value": 2
+            }
+          ],
+          "else": []
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": 1000
+        },
+        {
+          "statement": "call",
+          "function": "test_int32",
+          "args": []
+        },
+        {
+          "statement": "print",
+          "value": 2000
+        },
+        {
+          "statement": "call",
+          "function": "test_float64",
+          "args": []
+        },
+        {
+          "statement": "print",
+          "value": 3000
+        },
+        {
+          "statement": "call",
+          "function": "test_int64",
+          "args": []
+        },
+        {
+          "statement": "print",
+          "value": 4000
+        },
+        {
+          "statement": "call",
+          "function": "test_float32",
+          "args": []
+        },
+        {
+          "statement": "print",
+          "value": 5000
+        },
+        {
+          "statement": "call",
+          "function": "test_number_compat",
+          "args": []
+        },
+        {
+          "statement": "print",
+          "value": 6000
+        },
+        {
+          "statement": "call",
+          "function": "test_int32_comparison",
+          "args": []
+        }
+      ]
+    }
+  ]
+}

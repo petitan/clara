@@ -1,0 +1,83 @@
+{
+  "module": "Test.MultiDeclare",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "calculate_area",
+      "params": [
+        {"name": "width", "type": "number"},
+        {"name": "height", "type": "number"}
+      ],
+      "returns": "number",
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": [
+              "result",
+              {
+                "operation": "multiply",
+                "operands": ["width", "height"]
+              }
+            ]
+          },
+          "message": "Result must equal width * height"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare_multi",
+          "declarations": [
+            {"name": "perimeter", "type": "number", "value": {"operation": "multiply", "operands": [2, {"operation": "add", "operands": ["width", "height"]}]}},
+            {"name": "area", "type": "number", "value": {"operation": "multiply", "operands": ["width", "height"]}},
+            {"name": "diagonal", "type": "number", "value": 0}
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "area"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "swap_demo",
+      "params": [
+        {"name": "x", "type": "number"},
+        {"name": "y", "type": "number"}
+      ],
+      "returns": "number",
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": [
+              "result",
+              {
+                "operation": "add",
+                "operands": ["x", "y"]
+              }
+            ]
+          },
+          "message": "Result must equal x + y (sum of swapped values)"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare_multi",
+          "declarations": [
+            {"name": "temp", "type": "number", "value": "x"},
+            {"name": "a", "type": "number", "value": "y"},
+            {"name": "b", "type": "number", "value": "temp"}
+          ]
+        },
+        {
+          "statement": "return",
+          "value": {"operation": "add", "operands": ["a", "b"]}
+        }
+      ]
+    }
+  ]
+}

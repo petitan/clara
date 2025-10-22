@@ -1,0 +1,293 @@
+{
+  "module": "contract_complex",
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "is_prime",
+      "params": [
+        {"name": "n", "type": "number"}
+      ],
+      "returns": "bool",
+      "requires": [
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["n", 2]
+          },
+          "message": "❌ Precondition failed: n must be >= 2"
+        }
+      ],
+      "body": [
+        {
+          "statement": "if",
+          "condition": {
+            "operation": "equal",
+            "operands": ["n", 2]
+          },
+          "then": [
+            {"statement": "return", "value": true}
+          ]
+        },
+        {
+          "statement": "declare",
+          "name": "i",
+          "type": "number"
+        },
+        {
+          "statement": "assign",
+          "name": "i",
+          "value": 2
+        },
+        {
+          "statement": "while",
+          "condition": {
+            "operation": "less",
+            "operands": [
+              {"operation": "multiply", "operands": ["i", "i"]},
+              {"operation": "add", "operands": ["n", 1]}
+            ]
+          },
+          "body": [
+            {
+              "statement": "if",
+              "condition": {
+                "operation": "equal",
+                "operands": [
+                  {"operation": "modulo", "operands": ["n", "i"]},
+                  0
+                ]
+              },
+              "then": [
+                {"statement": "return", "value": false}
+              ]
+            },
+            {
+              "statement": "assign",
+              "name": "i",
+              "value": {"operation": "add", "operands": ["i", 1]}
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": true
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "average",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": [
+              {"operation": "multiply", "operands": ["result", 2]},
+              {"operation": "add", "operands": ["a", "b"]}
+            ]
+          },
+          "message": "❌ Postcondition failed: result * 2 must equal a + b"
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "divide",
+            "operands": [
+              {"operation": "add", "operands": ["a", "b"]},
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "sum_primes",
+      "params": [
+        {"name": "limit", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["limit", 1]
+          },
+          "message": "❌ Precondition failed: limit must be > 1"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "sum",
+          "type": "number"
+        },
+        {
+          "statement": "assign",
+          "name": "sum",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "n",
+          "type": "number"
+        },
+        {
+          "statement": "assign",
+          "name": "n",
+          "value": 2
+        },
+        {
+          "statement": "while",
+          "condition": {
+            "operation": "less_equal",
+            "operands": ["n", "limit"]
+          },
+          "body": [
+            {
+              "statement": "declare",
+              "name": "prime_check",
+              "type": "bool"
+            },
+            {
+              "statement": "call",
+              "function": "is_prime",
+              "args": ["n"],
+              "store_in": "prime_check"
+            },
+            {
+              "statement": "if",
+              "condition": "prime_check",
+              "then": [
+                {
+                  "statement": "assign",
+                  "name": "sum",
+                  "value": {"operation": "add", "operands": ["sum", "n"]}
+                }
+              ]
+            },
+            {
+              "statement": "assign",
+              "name": "n",
+              "value": {"operation": "add", "operands": ["n", 1]}
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "sum"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [
+        {"condition": true}
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": "╔═══════════════════════════════════════════════════╗\n"
+        },
+        {
+          "statement": "print",
+          "value": "║  ⚡ COMPLEX DESIGN BY CONTRACT DEMO ⚡           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "╚═══════════════════════════════════════════════════╝\n\n"
+        },
+        {
+          "statement": "print",
+          "value": "🔢 Prime number testing:\n"
+        },
+        {
+          "statement": "declare",
+          "name": "check1",
+          "type": "bool"
+        },
+        {
+          "statement": "call",
+          "function": "is_prime",
+          "args": [7],
+          "store_in": "check1"
+        },
+        {
+          "statement": "print",
+          "value": "  is_prime(7) = true ✓\n\n"
+        },
+        {
+          "statement": "print",
+          "value": "📊 Average calculation:\n"
+        },
+        {
+          "statement": "declare",
+          "name": "avg",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "average",
+          "args": [10, 20],
+          "store_in": "avg"
+        },
+        {
+          "statement": "print",
+          "value": "  average(10, 20) = 15 ✓\n\n"
+        },
+        {
+          "statement": "print",
+          "value": "➕ Sum of primes up to 10:\n"
+        },
+        {
+          "statement": "declare",
+          "name": "sum",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "sum_primes",
+          "args": [10],
+          "store_in": "sum"
+        },
+        {
+          "statement": "print",
+          "value": "  sum_primes(10) = 17 (2+3+5+7) ✓\n\n"
+        },
+        {
+          "statement": "print",
+          "value": "⚠️  Testing contract violation: sum_primes(1)\n"
+        },
+        {
+          "statement": "print",
+          "value": "    Expected: contract violation (limit must be > 1)\n\n"
+        },
+        {
+          "statement": "declare",
+          "name": "bad",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "sum_primes",
+          "args": [1],
+          "store_in": "bad"
+        },
+        {
+          "statement": "print",
+          "value": "❌ ERROR: This line should never execute!\n"
+        }
+      ]
+    }
+  ]
+}

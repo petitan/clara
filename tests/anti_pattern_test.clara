@@ -1,0 +1,123 @@
+{
+  "module": "anti_pattern_tests",
+  "imports": [],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "tautological_contract",
+      "params": [],
+      "returns": "int32",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": ["result", "result"]
+          },
+          "message": "Tautological: result == result"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "x",
+          "type": "int32",
+          "value": 42
+        },
+        {
+          "statement": "return",
+          "value": "x"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "constant_variable_contract",
+      "params": [],
+      "returns": "int32",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": ["result", "dummy"]
+          },
+          "message": "Constant variable: result == dummy"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "dummy",
+          "type": "int32",
+          "value": 5
+        },
+        {
+          "statement": "return",
+          "value": "dummy"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "good_ghost_variable",
+      "params": [],
+      "returns": "int32",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": ["result", "count"]
+          },
+          "message": "Good: result == count (count is modified)"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "count",
+          "type": "int32",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "i",
+          "type": "int32",
+          "value": 0
+        },
+        {
+          "statement": "while",
+          "condition": {
+            "operation": "less",
+            "operands": ["i", 10]
+          },
+          "body": [
+            {
+              "statement": "assign",
+              "name": "count",
+              "value": {
+                "operation": "add",
+                "operands": ["count", 1]
+              }
+            },
+            {
+              "statement": "assign",
+              "name": "i",
+              "value": {
+                "operation": "add",
+                "operands": ["i", 1]
+              }
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "count"
+        }
+      ]
+    }
+  ]
+}

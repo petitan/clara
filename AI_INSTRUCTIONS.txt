@@ -1,0 +1,67 @@
+╔═══════════════════════════════════════════════════════════╗
+║         CLARA Code Generation Instructions                ║
+╚═══════════════════════════════════════════════════════════╝
+
+TASK: Generate a factorial function in CLARA JSON format
+
+CRITICAL RULES:
+1. Return ONLY valid JSON - no markdown, no code blocks, no explanation
+2. Use exact format from factorial_template.json
+3. Contracts MUST be strong:
+   - ensures MUST reference both "result" AND input parameters
+   - requires MUST validate input parameters
+4. All variables MUST be declared before use
+5. Integer literals must be in declared variables, not raw in return
+
+JSON STRUCTURE:
+{
+  "module": "ModuleName",
+  "imports": [],
+  "structs": [],
+  "functions": [{
+    "visibility": "public",
+    "name": "function_name",
+    "params": [{"name": "param", "type": "int32"}],
+    "returns": "int32",
+    "requires": [
+      {"condition": {"operation": "greater_equal", "operands": ["param", 0]}}
+    ],
+    "ensures": [
+      {"condition": {"operation": "greater_equal", "operands": ["result", "param"]}}
+    ],
+    "body": [
+      {"statement": "declare", "name": "var", "type": "int32", "value": 1},
+      {"statement": "return", "value": "var"}
+    ]
+  }]
+}
+
+OPERATIONS:
+- Arithmetic: add, subtract, multiply, divide, modulo
+- Comparison: equal, not_equal, less, less_equal, greater, greater_equal
+- Logical: and, or, not
+
+STATEMENTS:
+- declare: {"statement": "declare", "name": "x", "type": "int32", "value": 0}
+- assign: {"statement": "assign", "name": "x", "value": 5}
+- return: {"statement": "return", "value": "x"}
+- while: {"statement": "while", "condition": {...}, "body": [...]}
+- if: {"statement": "if", "condition": {...}, "then": [...], "else": [...]}
+
+EXAMPLE - FACTORIAL:
+See factorial_template.json for complete working example.
+
+VALIDATION:
+Your JSON will be compiled with:
+  ./clara your_code.clara -o output --audit --contracts all
+
+If it fails, check:
+1. JSON syntax (use validator)
+2. Strong contracts (ensures must reference inputs)
+3. All variables declared
+4. Operations are valid
+5. No raw literals in return statements
+
+╔═══════════════════════════════════════════════════════════╗
+║  GENERATE CODE NOW - Return ONLY the JSON, nothing else  ║
+╚═══════════════════════════════════════════════════════════╝

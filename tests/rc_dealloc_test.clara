@@ -1,0 +1,24 @@
+{
+  "module": "rc_dealloc_test",
+  "imports": [],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_scope_deallocation",
+      "params": [{"name": "n", "type": "int32"}],
+      "returns": "void",
+      "requires": [{"condition": {"operation": "greater_equal", "operands": ["n", 0]}}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "arr",
+          "type": "array<int32>",
+          "value": null
+        }
+      ]
+    }
+  ]
+}

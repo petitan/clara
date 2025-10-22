@@ -1,0 +1,1 @@
+window.ALL_CRATES = ["clara","clara_compiler"];

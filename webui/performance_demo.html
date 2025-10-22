@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <title>CLARA Performance - Contract Modes</title>
+    <style>
+        body { font-family: Arial; padding: 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .container { max-width: 1200px; margin: 0 auto; background: white; border-radius: 12px; padding: 40px; }
+        h1 { color: #2d3748; text-align: center; font-size: 2.5em; }
+        .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin: 30px 0; }
+        .mode { background: #f7fafc; border-radius: 8px; padding: 25px; border: 3px solid #e2e8f0; }
+        .mode.off { border-color: #48bb78; }
+        .mode.all { border-color: #f56565; }
+        .mode h2 { margin-top: 0; }
+        .mode.off h2 { color: #48bb78; }
+        .mode.all h2 { color: #f56565; }
+        button { background: #667eea; color: white; border: none; padding: 15px 30px; font-size: 16px; border-radius: 6px; cursor: pointer; margin: 10px 0; }
+        button:hover { background: #5568d3; }
+        .result { background: #2d3748; color: white; padding: 20px; border-radius: 6px; margin: 15px 0; font-family: monospace; }
+        .metric { display: flex; justify-content: space-between; margin: 10px 0; font-size: 18px; }
+        .metric .value { font-weight: bold; color: #68d391; }
+        .winner { background: #c6f6d5; color: #22543d; padding: 10px; border-radius: 4px; margin-top: 10px; font-weight: bold; text-align: center; }
+        .code { background: #1a202c; color: #68d391; padding: 15px; border-radius: 6px; font-family: monospace; font-size: 12px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚡ CLARA Performance Demo</h1>
+        <p style="text-align: center; font-size: 1.2em; color: #718096;">Contract Mode Összehasonlítás: OFF vs ALL</p>
+
+        <div style="background: #bee3f8; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #3182ce;">
+            <strong>Test:</strong> 1,000,000 parabola(x) hívás<br>
+            <strong>Függvény:</strong> y = x² ÷ 10
+        </div>
+
+        <div class="comparison">
+            <!-- OFF mode -->
+            <div class="mode off">
+                <h2>🚀 --contracts OFF</h2>
+                <p><strong>Nincs runtime ellenőrzés</strong></p>
+                <div class="code">
+local.get $x
+local.get $x
+f64.mul
+local.set $temp
+local.get $temp
+f64.const 10
+f64.div
+local.set $result
+local.get $result  ;; return
+                </div>
+                <button onclick="benchmarkOff()">▶️ Futtasd (OFF)</button>
+                <div id="resultOff"></div>
+            </div>
+
+            <!-- ALL mode -->
+            <div class="mode all">
+                <h2>🔒 --contracts ALL</h2>
+                <p><strong>Minden contract ellenőrizve</strong></p>
+                <div class="code">
+;; BODY
+local.get $x
+local.get $x
+f64.mul
+local.set $temp
+local.get $temp
+f64.const 10
+f64.div
+local.set $result
+
+;; POSTCONDITION check
+local.get $result
+local.get $x
+local.get $x
+f64.mul
+f64.const 10
+f64.div
+f64.eq
+i32.eqz
+if
+  unreachable ;; crash!
+end
+local.get $result  ;; return
+                </div>
+                <button onclick="benchmarkAll()">▶️ Futtasd (ALL)</button>
+                <div id="resultAll"></div>
+            </div>
+        </div>
+
+        <div id="comparison" style="display: none;">
+            <h2>📊 Összehasonlítás</h2>
+            <div class="result">
+                <div class="metric">
+                    <span>OFF futási idő:</span>
+                    <span class="value" id="timeOff">-</span>
+                </div>
+                <div class="metric">
+                    <span>ALL futási idő:</span>
+                    <span class="value" id="timeAll">-</span>
+                </div>
+                <div class="metric">
+                    <span>Overhead:</span>
+                    <span class="value" id="overhead">-</span>
+                </div>
+                <div class="metric">
+                    <span>Lassulás:</span>
+                    <span class="value" id="slowdown">-</span>
+                </div>
+            </div>
+            <div id="winnerBox"></div>
+        </div>
+
+        <div style="background: #fef5e7; padding: 20px; border-radius: 8px; margin: 30px 0; border-left: 4px solid #f39c12;">
+            <h3>💡 Trade-off: Biztonság vs Sebesség</h3>
+            <ul>
+                <li><strong>--contracts off:</strong> Production (gyors, nincs védelem)</li>
+                <li><strong>--contracts entry:</strong> Hybrid (csak entry point check)</li>
+                <li><strong>--contracts all:</strong> Development/Debug (lassabb, teljes védelem)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let wasmOff = null;
+        let wasmAll = null;
+        let parabolaOff = null;
+        let parabolaAll = null;
+        let timeOffMs = 0;
+        let timeAllMs = 0;
+
+        window.onload = async function() {
+            // Load OFF version
+            const respOff = await fetch('/parabola_off.wasm');
+            const bufferOff = await respOff.arrayBuffer();
+            const moduleOff = await WebAssembly.instantiate(bufferOff, {});
+            parabolaOff = moduleOff.instance.exports.parabola;
+
+            // Load ALL version
+            const respAll = await fetch('/parabola_all.wasm');
+            const bufferAll = await respAll.arrayBuffer();
+            const moduleAll = await WebAssembly.instantiate(bufferAll, {});
+            parabolaAll = moduleAll.instance.exports.parabola;
+
+            console.log('✅ Both WASM modules loaded!');
+        };
+
+        function benchmarkOff() {
+            if (!parabolaOff) {
+                alert('WASM még nincs betöltve!');
+                return;
+            }
+
+            const iterations = 1000000;
+            const start = performance.now();
+
+            for (let i = 0; i < iterations; i++) {
+                const x = (i % 100) - 50;
+                parabolaOff(x);
+            }
+
+            const end = performance.now();
+            timeOffMs = end - start;
+
+            document.getElementById('resultOff').innerHTML = `
+                <div class="result">
+                    <div class="metric">
+                        <span>Hívások:</span>
+                        <span class="value">${iterations.toLocaleString()}</span>
+                    </div>
+                    <div class="metric">
+                        <span>Futási idő:</span>
+                        <span class="value">${timeOffMs.toFixed(2)}ms</span>
+                    </div>
+                    <div class="metric">
+                        <span>Sebesség:</span>
+                        <span class="value">${Math.round(iterations / timeOffMs * 1000).toLocaleString()} call/sec</span>
+                    </div>
+                </div>
+            `;
+
+            updateComparison();
+        }
+
+        function benchmarkAll() {
+            if (!parabolaAll) {
+                alert('WASM még nincs betöltve!');
+                return;
+            }
+
+            const iterations = 1000000;
+            const start = performance.now();
+
+            for (let i = 0; i < iterations; i++) {
+                const x = (i % 100) - 50;
+                parabolaAll(x);
+            }
+
+            const end = performance.now();
+            timeAllMs = end - start;
+
+            document.getElementById('resultAll').innerHTML = `
+                <div class="result">
+                    <div class="metric">
+                        <span>Hívások:</span>
+                        <span class="value">${iterations.toLocaleString()}</span>
+                    </div>
+                    <div class="metric">
+                        <span>Futási idő:</span>
+                        <span class="value">${timeAllMs.toFixed(2)}ms</span>
+                    </div>
+                    <div class="metric">
+                        <span>Sebesség:</span>
+                        <span class="value">${Math.round(iterations / timeAllMs * 1000).toLocaleString()} call/sec</span>
+                    </div>
+                </div>
+            `;
+
+            updateComparison();
+        }
+
+        function updateComparison() {
+            if (timeOffMs > 0 && timeAllMs > 0) {
+                const overhead = ((timeAllMs - timeOffMs) / timeOffMs * 100).toFixed(1);
+                const slowdown = (timeAllMs / timeOffMs).toFixed(2);
+
+                document.getElementById('comparison').style.display = 'block';
+                document.getElementById('timeOff').textContent = timeOffMs.toFixed(2) + 'ms';
+                document.getElementById('timeAll').textContent = timeAllMs.toFixed(2) + 'ms';
+                document.getElementById('overhead').textContent = '+' + overhead + '%';
+                document.getElementById('slowdown').textContent = slowdown + 'x';
+
+                document.getElementById('winnerBox').innerHTML = `
+                    <div class="winner">
+                        🏆 --contracts OFF ${slowdown}× GYORSABB!
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

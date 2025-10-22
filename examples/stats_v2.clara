@@ -1,0 +1,59 @@
+{
+  "module": "stats_v2",
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "mean3",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"},
+        {"name": "c", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {"condition": {"operation": "greater_equal", "operands": ["a", 0.0]}}
+      ],
+      "ensures": [
+        {"condition": {"operation": "less_equal", "operands": ["result", {"operation": "add", "operands": ["a", {"operation": "add", "operands": ["b", "c"]}]}]}}
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "divide",
+            "operands": [
+              {
+                "operation": "add",
+                "operands": [
+                  {"operation": "add", "operands": ["a", "b"]},
+                  "c"
+                ]
+              },
+              3.0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [
+        {"condition": true}
+      ],
+      "body": [
+        {"statement": "print", "value": "Stats Demo"},
+        {
+          "statement": "declare",
+          "name": "m",
+          "type": "number",
+          "value": 42.0
+        },
+        {"statement": "print", "value": "m"},
+        {"statement": "print", "value": 123.0}
+      ]
+    }
+  ]
+}

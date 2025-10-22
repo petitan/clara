@@ -1,0 +1,74 @@
+{
+  "module": "AI.Generated",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "add",
+      "params": [
+        {
+          "name": "a",
+          "type": "int32"
+        },
+        {
+          "name": "b",
+          "type": "int32"
+        }
+      ],
+      "returns": "int32",
+      "requires": [
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": [
+              "a",
+              0
+            ]
+          },
+          "message": "a must be non-negative"
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": [
+              "result",
+              {
+                "operation": "add",
+                "operands": [
+                  "a",
+                  "b"
+                ]
+              }
+            ]
+          },
+          "message": "result must equal a + b"
+        },
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": [
+              "result",
+              "a"
+            ]
+          },
+          "message": "result must be at least a"
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "add",
+            "operands": [
+              "a",
+              "b"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

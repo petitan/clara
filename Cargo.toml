@@ -1,0 +1,27 @@
+[package]
+name = "clara-compiler"
+version = "0.1.0"
+edition = "2021"
+authors = ["CLARA Team"]
+description = "CLARA → WASM Compiler - AI-friendly JSON-based language"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+anyhow = "1.0"
+thiserror = "1.0"
+clap = { version = "4.0", features = ["derive"] }
+colored = "2.0"
+sha2 = "0.10"        # SHA256 for audit trail integrity (R7)
+petgraph = "0.6"     # Call graph analysis for recursion detection (R4)
+
+[dev-dependencies]
+wasmparser = "0.121"  # For parsing WASM binaries in tests
+
+[[bin]]
+name = "clara"
+path = "src/main.rs"
+
+[lib]
+name = "clara_compiler"
+path = "src/lib.rs"

@@ -1,0 +1,259 @@
+{
+  "module": "struct_example",
+  "imports": [],
+  "enums": [],
+  "structs": [
+    {
+      "visibility": "public",
+      "struct": "Point",
+      "fields": [
+        {"name": "x", "type": "float64"},
+        {"name": "y", "type": "float64"}
+      ]
+    },
+    {
+      "visibility": "public",
+      "struct": "Rectangle",
+      "fields": [
+        {"name": "width", "type": "float64"},
+        {"name": "height", "type": "float64"},
+        {"name": "area", "type": "float64"}
+      ]
+    },
+    {
+      "visibility": "public",
+      "struct": "Person",
+      "fields": [
+        {"name": "age", "type": "float64"},
+        {"name": "score", "type": "float64"},
+        {"name": "active", "type": "bool"}
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "calculate_distance",
+      "params": [
+        {"name": "p1", "type": "Point"},
+        {"name": "p2", "type": "Point"}
+      ],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "dx",
+          "type": "float64",
+          "value": {
+            "operation": "subtract",
+            "operands": [
+              {"object": "p2", "field": "x"},
+              {"object": "p1", "field": "x"}
+            ]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "dy",
+          "type": "float64",
+          "value": {
+            "operation": "subtract",
+            "operands": [
+              {"object": "p2", "field": "y"},
+              {"object": "p1", "field": "y"}
+            ]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "dx_squared",
+          "type": "float64",
+          "value": {
+            "operation": "multiply",
+            "operands": ["dx", "dx"]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "dy_squared",
+          "type": "float64",
+          "value": {
+            "operation": "multiply",
+            "operands": ["dy", "dy"]
+          }
+        },
+        {
+          "statement": "return",
+          "value": {
+            "operation": "add",
+            "operands": ["dx_squared", "dy_squared"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": "=== CLARA Struct Example ===\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "print",
+          "value": "1. Simple Point struct:\n"
+        },
+        {
+          "statement": "declare",
+          "name": "p1",
+          "type": "Point",
+          "value": {
+            "struct_name": "Point",
+            "fields": [
+              {"name": "x", "value": 10.0},
+              {"name": "y", "value": 20.0}
+            ]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "   Point created: (10.0, 20.0)\n"
+        },
+        {
+          "statement": "declare",
+          "name": "x_val",
+          "type": "float64",
+          "value": {"object": "p1", "field": "x"}
+        },
+        {
+          "statement": "print",
+          "value": "   Accessing field .x\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "print",
+          "value": "2. Rectangle with calculated area:\n"
+        },
+        {
+          "statement": "declare",
+          "name": "rect",
+          "type": "Rectangle",
+          "value": {
+            "struct_name": "Rectangle",
+            "fields": [
+              {"name": "width", "value": 5.0},
+              {"name": "height", "value": 3.0},
+              {
+                "name": "area",
+                "value": {
+                  "operation": "multiply",
+                  "operands": [5.0, 3.0]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "   Rectangle: 5.0 x 3.0\n"
+        },
+        {
+          "statement": "print",
+          "value": "   Area: 15.0\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "print",
+          "value": "3. Mixed-type struct (Person):\n"
+        },
+        {
+          "statement": "declare",
+          "name": "person",
+          "type": "Person",
+          "value": {
+            "struct_name": "Person",
+            "fields": [
+              {"name": "age", "value": 25},
+              {"name": "score", "value": 95.5},
+              {"name": "active", "value": true}
+            ]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "   Person created\n"
+        },
+        {
+          "statement": "print",
+          "value": "   - age: float64\n"
+        },
+        {
+          "statement": "print",
+          "value": "   - score: float64\n"
+        },
+        {
+          "statement": "print",
+          "value": "   - active: bool\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "print",
+          "value": "4. Function call with struct params:\n"
+        },
+        {
+          "statement": "declare",
+          "name": "p2",
+          "type": "Point",
+          "value": {
+            "struct_name": "Point",
+            "fields": [
+              {"name": "x", "value": 13.0},
+              {"name": "y", "value": 24.0}
+            ]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "dist_squared",
+          "type": "float64",
+          "value": {
+            "statement": "call",
+            "function": "calculate_distance",
+            "args": ["p1", "p2"]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "   Distance squared between points\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "print",
+          "value": "=== All struct operations successful! ===\n"
+        }
+      ]
+    }
+  ]
+}

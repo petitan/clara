@@ -1,0 +1,11 @@
+/home/petitan/teszt3/clara-rust/target/debug/deps/libgeneric_array-93cea5a75f0be14f.rmeta: /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/lib.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/hex.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/impls.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/arr.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/functional.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/iter.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/sequence.rs
+
+/home/petitan/teszt3/clara-rust/target/debug/deps/generic_array-93cea5a75f0be14f.d: /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/lib.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/hex.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/impls.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/arr.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/functional.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/iter.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/sequence.rs
+
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/lib.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/hex.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/impls.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/arr.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/functional.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/iter.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/generic-array-0.14.9/src/sequence.rs:

@@ -1,0 +1,166 @@
+{
+  "module": "Test.Arrays",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "sum_array",
+      "params": [],
+      "returns": "number",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {"operation": "equal", "operands": ["result", 15]},
+          "message": "Sum of [1,2,3,4,5] must be 15"
+        },
+        {
+          "condition": {"operation": "equal", "operands": ["result", "sum"]},
+          "message": "Result equals the computed sum"
+        }
+      ],
+      "body": [
+        {"statement": "declare", "name": "arr_0", "type": "number", "value": 1},
+        {"statement": "declare", "name": "arr_1", "type": "number", "value": 2},
+        {"statement": "declare", "name": "arr_2", "type": "number", "value": 3},
+        {"statement": "declare", "name": "arr_3", "type": "number", "value": 4},
+        {"statement": "declare", "name": "arr_4", "type": "number", "value": 5},
+        {"statement": "declare", "name": "sum", "type": "number", "value": 0},
+        {"statement": "assign", "name": "sum", "value": {"operation": "add", "operands": ["sum", "arr_0"]}},
+        {"statement": "assign", "name": "sum", "value": {"operation": "add", "operands": ["sum", "arr_1"]}},
+        {"statement": "assign", "name": "sum", "value": {"operation": "add", "operands": ["sum", "arr_2"]}},
+        {"statement": "assign", "name": "sum", "value": {"operation": "add", "operands": ["sum", "arr_3"]}},
+        {"statement": "assign", "name": "sum", "value": {"operation": "add", "operands": ["sum", "arr_4"]}},
+        {"statement": "return", "value": "sum"}
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "get_element",
+      "params": [
+        {"name": "index", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {
+          "condition": {
+            "operation": "and",
+            "operands": [
+              {"operation": "greater_equal", "operands": ["index", 0]},
+              {"operation": "less", "operands": ["index", 5]}
+            ]
+          },
+          "message": "Index must be in range [0, 5)"
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {"operation": "greater_equal", "operands": ["result", 0]},
+          "message": "Result must be non-negative"
+        },
+        {
+          "condition": {"operation": "greater", "operands": ["result", "index"]},
+          "message": "Result is greater than the index (array values are 10, 20, 30, 40, 50)"
+        }
+      ],
+      "body": [
+        {"statement": "declare", "name": "arr_0", "type": "number", "value": 10},
+        {"statement": "declare", "name": "arr_1", "type": "number", "value": 20},
+        {"statement": "declare", "name": "arr_2", "type": "number", "value": 30},
+        {"statement": "declare", "name": "arr_3", "type": "number", "value": 40},
+        {"statement": "declare", "name": "arr_4", "type": "number", "value": 50},
+        {
+          "statement": "if",
+          "condition": {"operation": "equal", "operands": ["index", 0]},
+          "then": [
+            {"statement": "return", "value": "arr_0"}
+          ],
+          "else": []
+        },
+        {
+          "statement": "if",
+          "condition": {"operation": "equal", "operands": ["index", 1]},
+          "then": [
+            {"statement": "return", "value": "arr_1"}
+          ],
+          "else": []
+        },
+        {
+          "statement": "if",
+          "condition": {"operation": "equal", "operands": ["index", 2]},
+          "then": [
+            {"statement": "return", "value": "arr_2"}
+          ],
+          "else": []
+        },
+        {
+          "statement": "if",
+          "condition": {"operation": "equal", "operands": ["index", 3]},
+          "then": [
+            {"statement": "return", "value": "arr_3"}
+          ],
+          "else": []
+        },
+        {"statement": "return", "value": "arr_4"}
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "max_in_array",
+      "params": [],
+      "returns": "number",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {"operation": "equal", "operands": ["result", 50]},
+          "message": "Max of [10,20,30,40,50] must be 50"
+        },
+        {
+          "condition": {"operation": "equal", "operands": ["result", "max"]},
+          "message": "Result equals the computed maximum"
+        }
+      ],
+      "body": [
+        {"statement": "declare", "name": "arr_0", "type": "number", "value": 10},
+        {"statement": "declare", "name": "arr_1", "type": "number", "value": 20},
+        {"statement": "declare", "name": "arr_2", "type": "number", "value": 30},
+        {"statement": "declare", "name": "arr_3", "type": "number", "value": 40},
+        {"statement": "declare", "name": "arr_4", "type": "number", "value": 50},
+        {"statement": "declare", "name": "max", "type": "number", "value": "arr_0"},
+        {
+          "statement": "if",
+          "condition": {"operation": "greater", "operands": ["arr_1", "max"]},
+          "then": [
+            {"statement": "assign", "name": "max", "value": "arr_1"}
+          ],
+          "else": []
+        },
+        {
+          "statement": "if",
+          "condition": {"operation": "greater", "operands": ["arr_2", "max"]},
+          "then": [
+            {"statement": "assign", "name": "max", "value": "arr_2"}
+          ],
+          "else": []
+        },
+        {
+          "statement": "if",
+          "condition": {"operation": "greater", "operands": ["arr_3", "max"]},
+          "then": [
+            {"statement": "assign", "name": "max", "value": "arr_3"}
+          ],
+          "else": []
+        },
+        {
+          "statement": "if",
+          "condition": {"operation": "greater", "operands": ["arr_4", "max"]},
+          "then": [
+            {"statement": "assign", "name": "max", "value": "arr_4"}
+          ],
+          "else": []
+        },
+        {"statement": "return", "value": "max"}
+      ]
+    }
+  ]
+}

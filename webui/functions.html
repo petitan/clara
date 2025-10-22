@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>CLARA Function Calls Demo</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #00ff00;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .header {
+      text-align: center;
+      color: #00ffff;
+      text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+      margin-bottom: 20px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    #output {
+      white-space: pre;
+      background: #000;
+      border: 3px solid #00ff00;
+      padding: 30px;
+      box-shadow: 0 0 30px rgba(0, 255, 0, 0.5);
+      border-radius: 10px;
+      animation: borderPulse 3s ease-in-out infinite;
+    }
+    @keyframes borderPulse {
+      0%, 100% {
+        border-color: #00ff00;
+        box-shadow: 0 0 20px rgba(0, 255, 0, 0.4);
+      }
+      50% {
+        border-color: #00ffff;
+        box-shadow: 0 0 40px rgba(0, 255, 255, 0.6);
+      }
+    }
+    .info-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .info-card {
+      background: rgba(0, 255, 0, 0.1);
+      border: 2px solid #00ff00;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .info-label {
+      font-size: 11px;
+      color: #888;
+      margin-bottom: 5px;
+    }
+    .info-value {
+      font-size: 20px;
+      font-weight: bold;
+      color: #00ffff;
+    }
+    .footer {
+      text-align: center;
+      color: #ffff00;
+      margin-top: 20px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      🔧 CLARA FUNCTION CALLS DEMO 🔧<br>
+      <span style="font-size: 14px; color: #888;">10 függvényhívás - fibonacci, factorial, add, multiply</span>
+    </div>
+
+    <div class="info-box">
+      <div class="info-card">
+        <div class="info-label">Függvények</div>
+        <div class="info-value" id="func-count">5</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Függvényhívások</div>
+        <div class="info-value" id="call-count">10</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">WASM méret</div>
+        <div class="info-value" id="wasm-size">0 KB</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Futási idő</div>
+        <div class="info-value" id="exec-time">0 ms</div>
+      </div>
+    </div>
+
+    <div id="output"></div>
+
+    <div class="footer">
+      ⚡ 100% CLARA (JSON) → WebAssembly | Design by Contract | WASI I/O ⚡
+    </div>
+  </div>
+
+  <script>
+    const output = document.getElementById('output');
+
+    // WASI fd_write polyfill
+    const wasiImports = {
+      wasi_snapshot_preview1: {
+        fd_write: (fd, iov, iovcnt, pwritten) => {
+          if (fd !== 1) return -1;
+
+          const memory = wasmModule.exports.memory;
+          const view = new DataView(memory.buffer);
+          const decoder = new TextDecoder();
+
+          let written = 0;
+          for (let i = 0; i < iovcnt; i++) {
+            const ptr = view.getUint32(iov + i * 8, true);
+            const len = view.getUint32(iov + i * 8 + 4, true);
+            const bytes = new Uint8Array(memory.buffer, ptr, len);
+            const text = decoder.decode(bytes);
+            output.textContent += text;
+            written += len;
+          }
+
+          view.setUint32(pwritten, written, true);
+          return 0;
+        }
+      }
+    };
+
+    let wasmModule;
+
+    // Load and execute
+    fetch('functions_simple.wasm')
+      .then(response => response.arrayBuffer())
+      .then(bytes => {
+        document.getElementById('wasm-size').textContent = (bytes.byteLength / 1024).toFixed(1) + ' KB';
+        return WebAssembly.instantiate(bytes, wasiImports);
+      })
+      .then(result => {
+        wasmModule = result.instance;
+
+        const execStart = performance.now();
+        wasmModule.exports._start();
+        const execTime = performance.now() - execStart;
+
+        document.getElementById('exec-time').textContent = execTime.toFixed(2) + ' ms';
+      })
+      .catch(err => {
+        output.textContent = '❌ Error: ' + err;
+        console.error(err);
+      });
+  </script>
+</body>
+</html>

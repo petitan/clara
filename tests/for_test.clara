@@ -1,0 +1,83 @@
+{
+  "module": "Test.For",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "factorial",
+      "params": [
+        {"name": "n", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["n", 0]
+          },
+          "message": "n must be non-negative"
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "and",
+            "operands": [
+              {
+                "operation": "greater",
+                "operands": ["result", 0]
+              },
+              {
+                "operation": "or",
+                "operands": [
+                  {
+                    "operation": "equal",
+                    "operands": ["n", 0]
+                  },
+                  {
+                    "operation": "greater_equal",
+                    "operands": ["result", "n"]
+                  }
+                ]
+              }
+            ]
+          },
+          "message": "Result must be positive and >= n when n > 0"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "number",
+          "value": 1
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "number",
+          "start": 1,
+          "end": {
+            "operation": "add",
+            "operands": ["n", 1]
+          },
+          "body": [
+            {
+              "statement": "assign",
+              "name": "result",
+              "value": {
+                "operation": "multiply",
+                "operands": ["result", "i"]
+              }
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "result"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "module": "Examples.Fibonacci",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "fibonacci",
+      "params": [
+        {"name": "n", "type": "number"}
+      ],
+      "returns": "number",
+      "body": [
+        {
+          "statement": "if",
+          "condition": {
+            "operation": "less_equal",
+            "operands": ["n", 1]
+          },
+          "then": [
+            {
+              "statement": "return",
+              "value": "n"
+            }
+          ],
+          "else": []
+        },
+        {
+          "statement": "declare",
+          "name": "prev",
+          "type": "number",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "curr",
+          "type": "number",
+          "value": 1
+        },
+        {
+          "statement": "declare",
+          "name": "temp",
+          "type": "number",
+          "value": 0
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "number",
+          "start": 2,
+          "end": {
+            "operation": "add",
+            "operands": ["n", 1]
+          },
+          "body": [
+            {
+              "statement": "assign",
+              "name": "temp",
+              "value": {
+                "operation": "add",
+                "operands": ["prev", "curr"]
+              }
+            },
+            {
+              "statement": "assign",
+              "name": "prev",
+              "value": "curr"
+            },
+            {
+              "statement": "assign",
+              "name": "curr",
+              "value": "temp"
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "curr"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "module": "measurement_analysis",
+  "imports": ["wasi_snapshot_preview1::fd_write"],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "compute_mean",
+      "params": [
+        {"name": "arr", "type": "array<float64>"},
+        {"name": "n", "type": "int32"}
+      ],
+      "returns": "float64",
+      "requires": [
+        {"condition": {"operation": "greater", "operands": ["n", 0]},
+         "message": "Array size must be positive"}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater_equal", "operands": ["result", 0.0]},
+         "message": "Mean must be non-negative for positive values"}
+      ],
+      "body": [
+        {"statement": "declare", "name": "i", "type": "int32", "value": 0},
+        {"statement": "declare", "name": "sum", "type": "float64", "value": 0.0},
+
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "int32",
+          "start": 0,
+          "end": "n",
+          "body": [
+            {"statement": "assign", "name": "sum",
+             "value": {
+               "operation": "add",
+               "operands": [
+                 "sum",
+                 {"call": {"function": "__array_get", "args": ["arr", "i"]}}
+               ]
+             }}
+          ]
+        },
+
+        {"statement": "return",
+         "value": {"operation": "divide", "operands": ["sum", 3.0]}}
+      ]
+    },
+
+    {
+      "visibility": "public",
+      "name": "compute_variance",
+      "params": [
+        {"name": "arr", "type": "array<float64>"},
+        {"name": "n", "type": "int32"},
+        {"name": "mean", "type": "float64"}
+      ],
+      "returns": "float64",
+      "requires": [
+        {"condition": {"operation": "greater", "operands": ["n", 1]},
+         "message": "Need at least 2 samples for variance"}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater_equal", "operands": ["result", 0.0]},
+         "message": "Variance must be non-negative"}
+      ],
+      "body": [
+        {"statement": "declare", "name": "i", "type": "int32", "value": 0},
+        {"statement": "declare", "name": "sum_sq", "type": "float64", "value": 0.0},
+        {"statement": "declare", "name": "diff", "type": "float64", "value": 0.0},
+
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "int32",
+          "start": 0,
+          "end": "n",
+          "body": [
+            {"statement": "assign", "name": "diff",
+             "value": {
+               "operation": "subtract",
+               "operands": [
+                 {"call": {"function": "__array_get", "args": ["arr", "i"]}},
+                 "mean"
+               ]
+             }},
+            {"statement": "assign", "name": "sum_sq",
+             "value": {
+               "operation": "add",
+               "operands": [
+                 "sum_sq",
+                 {"operation": "multiply", "operands": ["diff", "diff"]}
+               ]
+             }}
+          ]
+        },
+
+        {"statement": "return",
+         "value": {
+           "operation": "divide",
+           "operands": [
+             "sum_sq",
+             2.0
+           ]
+         }}
+      ]
+    },
+
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "body": [
+        {"statement": "print", "value": "=== Measurement Analysis ==="},
+
+        {"statement": "declare", "name": "data", "type": "array<float64>", "value": null},
+        {"statement": "assign", "name": "data",
+         "value": {"call": {"function": "__array_new", "args": [3]}}},
+
+        {"statement": "call", "function": "__array_set", "args": ["data", 0, 1.0]},
+        {"statement": "call", "function": "__array_set", "args": ["data", 1, 2.0]},
+        {"statement": "call", "function": "__array_set", "args": ["data", 2, 4.0]},
+
+        {"statement": "print", "value": "Sample data: [1.0, 2.0, 4.0]"},
+
+        {"statement": "declare", "name": "mean", "type": "float64",
+         "value": {"call": {"function": "compute_mean", "args": ["data", 3]}}},
+
+        {"statement": "print", "value": "Mean:"},
+        {"statement": "print", "value": "mean"},
+
+        {"statement": "declare", "name": "variance", "type": "float64",
+         "value": {"call": {"function": "compute_variance", "args": ["data", 3, "mean"]}}},
+
+        {"statement": "print", "value": "Variance:"},
+        {"statement": "print", "value": "variance"},
+
+        {"statement": "print", "value": "Analysis complete!"}
+      ]
+    }
+  ]
+}

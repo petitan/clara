@@ -1,0 +1,13 @@
+/home/petitan/teszt3/clara-rust/target/debug/deps/libsha2-53e2baae3d97d4b3.rmeta: /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/lib.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/core_api.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha256.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha512.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/consts.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha256/soft.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha256/x86.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha512/soft.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha512/x86.rs
+
+/home/petitan/teszt3/clara-rust/target/debug/deps/sha2-53e2baae3d97d4b3.d: /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/lib.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/core_api.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha256.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha512.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/consts.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha256/soft.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha256/x86.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha512/soft.rs /home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha512/x86.rs
+
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/lib.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/core_api.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha256.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha512.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/consts.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha256/soft.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha256/x86.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha512/soft.rs:
+/home/petitan/.cargo/registry/src/index.crates.io-6f17d22bba15001f/sha2-0.10.9/src/sha512/x86.rs:

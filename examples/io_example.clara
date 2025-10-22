@@ -1,0 +1,45 @@
+{
+  "module": "io_example",
+  "imports": [
+    "wasi_snapshot_preview1::fd_write",
+    "wasi_snapshot_preview1::fd_read"
+  ],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": "=== CLARA I/O Example ===\n"
+        },
+        {
+          "statement": "print",
+          "value": "Currently, I/O in CLARA works via:\n"
+        },
+        {
+          "statement": "print",
+          "value": "1. WASI imports (shown above)\n"
+        },
+        {
+          "statement": "print",
+          "value": "2. print statement (debug/testing)\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "print",
+          "value": "Future: stdlib/io.clara wrapper functions\n"
+        }
+      ]
+    }
+  ]
+}

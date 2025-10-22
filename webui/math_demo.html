@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLARA Math Demo - Parabola Grafikonrajzoló</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #cbd5e0;
+            font-size: 1.2em;
+            margin: 5px 0;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            background: #f7fafc;
+            border-radius: 8px;
+            padding: 25px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .section h2 {
+            color: #2d3748;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        canvas {
+            border: 2px solid #2d3748;
+            border-radius: 8px;
+            background: white;
+            display: block;
+            margin: 20px auto;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .info-box {
+            background: #bee3f8;
+            border-left: 4px solid #3182ce;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            color: #2c5282;
+        }
+
+        .success-box {
+            background: #c6f6d5;
+            border-left: 4px solid #38a169;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            color: #22543d;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .stat-card .label {
+            color: #718096;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .value {
+            color: #2d3748;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .code-preview {
+            background: #1a202c;
+            color: #68d391;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 CLARA Math Demo</h1>
+            <p>Parabola Függvény (y = x² ÷ 10) - WASM Grafikonrajzoló</p>
+            <p style="font-size: 0.9em; margin-top: 10px;">Float64 számítások • Real-time rendering</p>
+        </div>
+
+        <div class="content">
+            <!-- Main Canvas -->
+            <div class="section">
+                <h2>📈 Live Grafikon - WASM által számolva</h2>
+                <div class="success-box" id="wasmStatus" style="display: none;">
+                    <strong>✅ WASM betöltve és fut!</strong><br>
+                    A grafikon minden pontját a lefordított CLARA kód számolja ki.
+                </div>
+                <canvas id="canvas" width="800" height="600"></canvas>
+                <div class="controls">
+                    <button onclick="drawParabola()">🎨 Rajzold a Parabolát!</button>
+                    <button onclick="clearCanvas()">🗑️ Törlés</button>
+                </div>
+            </div>
+
+            <!-- Function Info -->
+            <div class="section">
+                <h2>🔬 CLARA Függvény</h2>
+                <div class="info-box">
+                    <strong>Függvény:</strong> parabola(x: float64) → float64<br>
+                    <strong>Számítás:</strong> y = (x × x) ÷ 10<br>
+                    <strong>Contracts:</strong> Ensures result ≥ 0 (parabola mindig pozitív)
+                </div>
+                <div class="code-preview">
+<strong>function parabola(x: float64) → float64</strong>
+  requires: -∞ < x < ∞
+  ensures: result ≥ 0
+
+  body:
+    temp = x × x
+    result = temp ÷ 10
+    return result
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="section" id="statsSection" style="display: none;">
+                <h2>📊 Számítási Statisztikák</h2>
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="label">Pontok száma</div>
+                        <div class="value" id="pointCount">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">WASM hívások</div>
+                        <div class="value" id="wasmCalls">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Futási idő</div>
+                        <div class="value" id="execTime">0ms</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">Pont/sec</div>
+                        <div class="value" id="pointsPerSec">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let wasmModule = null;
+        let parabola = null;
+
+        // Load WASM on page load
+        window.onload = async function() {
+            try {
+                console.log('Loading WASM...');
+                const response = await fetch('/parabola_demo.wasm');
+
+                if (!response.ok) {
+                    throw new Error('WASM file not found: ' + response.status);
+                }
+
+                const buffer = await response.arrayBuffer();
+                console.log('WASM buffer size:', buffer.byteLength);
+
+                const imports = {
+                    env: {
+                        __audit_log: () => {}
+                    }
+                };
+
+                wasmModule = await WebAssembly.instantiate(buffer, imports);
+                parabola = wasmModule.instance.exports.parabola;
+
+                document.getElementById('wasmStatus').style.display = 'block';
+                console.log('✅ WASM loaded successfully!');
+                console.log('Available exports:', Object.keys(wasmModule.instance.exports));
+            } catch (e) {
+                console.error('❌ WASM load error:', e);
+                alert('WASM betöltési hiba: ' + e.message);
+            }
+        };
+
+        async function compileParabola() {
+            const source = `{
+  "module": "Math",
+  "imports": [],
+  "structs": [],
+  "functions": [{
+    "visibility": "public",
+    "name": "parabola",
+    "params": [
+      {"name": "x", "type": "float64"}
+    ],
+    "returns": "float64",
+    "requires": [],
+    "ensures": [
+      {"condition": {"operation": "greater_equal", "operands": ["result", 0.0]}}
+    ],
+    "body": [
+      {
+        "statement": "declare",
+        "name": "temp",
+        "type": "float64",
+        "value": {"operation": "multiply", "operands": ["x", "x"]}
+      },
+      {
+        "statement": "declare",
+        "name": "result",
+        "type": "float64",
+        "value": {"operation": "divide", "operands": ["temp", 10.0]}
+      },
+      {"statement": "return", "value": "result"}
+    ]
+  }]
+}`;
+
+            const filename = 'parabola_demo';
+
+            // Save source
+            await fetch('/save', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({filename: filename + '.clara', content: source})
+            });
+
+            // Compile
+            const cmd = `/home/petitan/teszt3/clara-rust/target/release/clara ${filename}.clara -o ${filename} --audit --contracts all`;
+            await fetch('/execute', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({command: cmd})
+            });
+
+            console.log('✅ Parabola compiled!');
+        }
+
+        function drawParabola() {
+            if (!parabola) {
+                alert('❌ WASM még nincs betöltve! Várj pár másodpercet és próbáld újra.');
+                return;
+            }
+
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+
+            // Clear
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw axes
+            ctx.strokeStyle = '#cbd5e0';
+            ctx.lineWidth = 2;
+
+            // Y axis
+            ctx.beginPath();
+            ctx.moveTo(width / 2, 0);
+            ctx.lineTo(width / 2, height);
+            ctx.stroke();
+
+            // X axis
+            ctx.beginPath();
+            ctx.moveTo(0, height / 2);
+            ctx.lineTo(width, height / 2);
+            ctx.stroke();
+
+            // Draw grid
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < width; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < height; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(width, i);
+                ctx.stroke();
+            }
+
+            // Draw parabola
+            const startTime = performance.now();
+            let pointCount = 0;
+
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+
+            const scale = 20; // pixels per unit
+            const offsetX = width / 2;
+            const offsetY = height / 2;
+
+            for (let px = 0; px < width; px++) {
+                const x = (px - offsetX) / scale;
+                const y = parabola(x);
+                const py = offsetY - (y * scale);
+
+                if (px === 0) {
+                    ctx.moveTo(px, py);
+                } else {
+                    ctx.lineTo(px, py);
+                }
+                pointCount++;
+            }
+
+            ctx.stroke();
+
+            const endTime = performance.now();
+            const execTime = (endTime - startTime).toFixed(2);
+
+            // Update stats
+            document.getElementById('statsSection').style.display = 'block';
+            document.getElementById('pointCount').textContent = pointCount;
+            document.getElementById('wasmCalls').textContent = pointCount;
+            document.getElementById('execTime').textContent = execTime + 'ms';
+            document.getElementById('pointsPerSec').textContent = Math.round(pointCount / (execTime / 1000)).toLocaleString();
+
+            // Draw labels
+            ctx.fillStyle = '#2d3748';
+            ctx.font = '14px Arial';
+            ctx.fillText('y = x² ÷ 10', 20, 30);
+            ctx.fillText('0', offsetX + 5, offsetY - 5);
+        }
+
+        function clearCanvas() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('statsSection').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,924 @@
+{
+  "module": "comprehensive_demo",
+  "imports": [],
+  "structs": [
+    {
+      "visibility": "public",
+      "struct": "Vector2D",
+      "fields": [
+        {"name": "x", "type": "float64"},
+        {"name": "y", "type": "float64"}
+      ]
+    },
+    {
+      "visibility": "public",
+      "struct": "Circle",
+      "fields": [
+        {"name": "center_x", "type": "float64"},
+        {"name": "center_y", "type": "float64"},
+        {"name": "radius", "type": "float64"}
+      ]
+    },
+    {
+      "visibility": "public",
+      "struct": "Rectangle",
+      "fields": [
+        {"name": "x", "type": "float64"},
+        {"name": "y", "type": "float64"},
+        {"name": "width", "type": "float64"},
+        {"name": "height", "type": "float64"}
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "demo_1_basic_arithmetic",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["result", 0]
+          },
+          "message": "Result must be positive"
+        }
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": 1000
+        },
+        {
+          "statement": "declare",
+          "name": "a",
+          "type": "float64",
+          "value": 10.0
+        },
+        {
+          "statement": "declare",
+          "name": "b",
+          "type": "float64",
+          "value": 5.0
+        },
+        {
+          "statement": "declare",
+          "name": "sum",
+          "type": "float64",
+          "value": {
+            "operation": "add",
+            "operands": ["a", "b"]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "sum"
+        },
+        {
+          "statement": "declare",
+          "name": "product",
+          "type": "float64",
+          "value": {
+            "operation": "multiply",
+            "operands": ["a", "b"]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "product"
+        },
+        {
+          "statement": "declare",
+          "name": "quotient",
+          "type": "float64",
+          "value": {
+            "operation": "divide",
+            "operands": ["a", "b"]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "quotient"
+        },
+        {
+          "statement": "return",
+          "value": "sum"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "demo_2_conditionals",
+      "params": [
+        {"name": "x", "type": "float64"},
+        {"name": "y", "type": "float64"}
+      ],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": 2000
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "float64",
+          "value": 0.0
+        },
+        {
+          "statement": "if",
+          "condition": {
+            "operation": "greater",
+            "operands": ["x", "y"]
+          },
+          "then": [
+            {
+              "statement": "print",
+              "value": 2001
+            },
+            {
+              "statement": "assign",
+              "name": "result",
+              "value": "x"
+            }
+          ],
+          "else": [
+            {
+              "statement": "print",
+              "value": 2002
+            },
+            {
+              "statement": "assign",
+              "name": "result",
+              "value": "y"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "result"
+        },
+        {
+          "statement": "return",
+          "value": "result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "demo_3_loops_while",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": ["result", 55.0]
+          },
+          "message": "Sum of 1..10 must equal 55"
+        }
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": 3000
+        },
+        {
+          "statement": "declare",
+          "name": "sum",
+          "type": "float64",
+          "value": 0.0
+        },
+        {
+          "statement": "declare",
+          "name": "i",
+          "type": "float64",
+          "value": 1.0
+        },
+        {
+          "statement": "while",
+          "condition": {
+            "operation": "less_equal",
+            "operands": ["i", 10.0]
+          },
+          "body": [
+            {
+              "statement": "assign",
+              "name": "sum",
+              "value": {
+                "operation": "add",
+                "operands": ["sum", "i"]
+              }
+            },
+            {
+              "statement": "assign",
+              "name": "i",
+              "value": {
+                "operation": "add",
+                "operands": ["i", 1.0]
+              }
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "sum"
+        },
+        {
+          "statement": "return",
+          "value": "sum"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "demo_4_loops_for",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": ["result", 120.0]
+          },
+          "message": "5! must equal 120"
+        }
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": 4000
+        },
+        {
+          "statement": "declare",
+          "name": "factorial",
+          "type": "float64",
+          "value": 1.0
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "float64",
+          "start": 1.0,
+          "end": 6.0,
+          "body": [
+            {
+              "statement": "assign",
+              "name": "factorial",
+              "value": {
+                "operation": "multiply",
+                "operands": ["factorial", "i"]
+              }
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "factorial"
+        },
+        {
+          "statement": "return",
+          "value": "factorial"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "demo_5_arrays",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["result", 0]
+          },
+          "message": "Average must be positive"
+        }
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": 5000
+        },
+        {
+          "statement": "declare",
+          "name": "val1",
+          "type": "float64",
+          "value": 10.0
+        },
+        {
+          "statement": "declare",
+          "name": "val2",
+          "type": "float64",
+          "value": 20.0
+        },
+        {
+          "statement": "declare",
+          "name": "val3",
+          "type": "float64",
+          "value": 30.0
+        },
+        {
+          "statement": "declare",
+          "name": "sum",
+          "type": "float64",
+          "value": {
+            "operation": "add",
+            "operands": [
+              {
+                "operation": "add",
+                "operands": ["val1", "val2"]
+              },
+              "val3"
+            ]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "sum"
+        },
+        {
+          "statement": "declare",
+          "name": "average",
+          "type": "float64",
+          "value": {
+            "operation": "divide",
+            "operands": ["sum", 3.0]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "average"
+        },
+        {
+          "statement": "return",
+          "value": "average"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "demo_6_structs_vector",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["result", 0]
+          },
+          "message": "Vector length must be positive"
+        }
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": 6000
+        },
+        {
+          "statement": "declare",
+          "name": "v",
+          "type": "Vector2D",
+          "value": {
+            "struct_name": "Vector2D",
+            "fields": [
+              {"name": "x", "value": 3.0},
+              {"name": "y", "value": 4.0}
+            ]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "x_squared",
+          "type": "float64",
+          "value": {
+            "operation": "multiply",
+            "operands": [
+              {"object": "v", "field": "x"},
+              {"object": "v", "field": "x"}
+            ]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "y_squared",
+          "type": "float64",
+          "value": {
+            "operation": "multiply",
+            "operands": [
+              {"object": "v", "field": "y"},
+              {"object": "v", "field": "y"}
+            ]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "length_squared",
+          "type": "float64",
+          "value": {
+            "operation": "add",
+            "operands": ["x_squared", "y_squared"]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "length_squared"
+        },
+        {
+          "statement": "return",
+          "value": "length_squared"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "demo_7_structs_circle",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["result", 0]
+          },
+          "message": "Circle area must be positive"
+        }
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": 7000
+        },
+        {
+          "statement": "declare",
+          "name": "circle",
+          "type": "Circle",
+          "value": {
+            "struct_name": "Circle",
+            "fields": [
+              {"name": "center_x", "value": 0.0},
+              {"name": "center_y", "value": 0.0},
+              {"name": "radius", "value": 5.0}
+            ]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "pi",
+          "type": "float64",
+          "value": 3.14159
+        },
+        {
+          "statement": "declare",
+          "name": "r_squared",
+          "type": "float64",
+          "value": {
+            "operation": "multiply",
+            "operands": [
+              {"object": "circle", "field": "radius"},
+              {"object": "circle", "field": "radius"}
+            ]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "area",
+          "type": "float64",
+          "value": {
+            "operation": "multiply",
+            "operands": ["pi", "r_squared"]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "area"
+        },
+        {
+          "statement": "return",
+          "value": "area"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "demo_8_structs_rectangle",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["result", 0]
+          },
+          "message": "Rectangle area must be positive"
+        }
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": 8000
+        },
+        {
+          "statement": "declare",
+          "name": "rect",
+          "type": "Rectangle",
+          "value": {
+            "struct_name": "Rectangle",
+            "fields": [
+              {"name": "x", "value": 10.0},
+              {"name": "y", "value": 20.0},
+              {"name": "width", "value": 30.0},
+              {"name": "height", "value": 40.0}
+            ]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "area",
+          "type": "float64",
+          "value": {
+            "operation": "multiply",
+            "operands": [
+              {"object": "rect", "field": "width"},
+              {"object": "rect", "field": "height"}
+            ]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "area"
+        },
+        {
+          "statement": "declare",
+          "name": "perimeter",
+          "type": "float64",
+          "value": {
+            "operation": "multiply",
+            "operands": [
+              2.0,
+              {
+                "operation": "add",
+                "operands": [
+                  {"object": "rect", "field": "width"},
+                  {"object": "rect", "field": "height"}
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "perimeter"
+        },
+        {
+          "statement": "return",
+          "value": "area"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "demo_9_boolean_logic",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": 9000
+        },
+        {
+          "statement": "declare",
+          "name": "a",
+          "type": "float64",
+          "value": 10.0
+        },
+        {
+          "statement": "declare",
+          "name": "b",
+          "type": "float64",
+          "value": 20.0
+        },
+        {
+          "statement": "declare",
+          "name": "c",
+          "type": "float64",
+          "value": 15.0
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "float64",
+          "value": 0.0
+        },
+        {
+          "statement": "if",
+          "condition": {
+            "operation": "and",
+            "operands": [
+              {
+                "operation": "greater",
+                "operands": ["b", "a"]
+              },
+              {
+                "operation": "greater",
+                "operands": ["b", "c"]
+              }
+            ]
+          },
+          "then": [
+            {
+              "statement": "print",
+              "value": 9001
+            },
+            {
+              "statement": "assign",
+              "name": "result",
+              "value": "b"
+            }
+          ],
+          "else": [
+            {
+              "statement": "print",
+              "value": 9002
+            },
+            {
+              "statement": "assign",
+              "name": "result",
+              "value": "a"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "result"
+        },
+        {
+          "statement": "return",
+          "value": "result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "demo_10_break_continue",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": 10000
+        },
+        {
+          "statement": "declare",
+          "name": "sum",
+          "type": "float64",
+          "value": 0.0
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "float64",
+          "start": 0.0,
+          "end": 20.0,
+          "body": [
+            {
+              "statement": "if",
+              "condition": {
+                "operation": "equal",
+                "operands": ["i", 15.0]
+              },
+              "then": [
+                {
+                  "statement": "print",
+                  "value": 10001
+                },
+                {
+                  "statement": "break"
+                }
+              ],
+              "else": []
+            },
+            {
+              "statement": "if",
+              "condition": {
+                "operation": "equal",
+                "operands": [
+                  {
+                    "operation": "modulo",
+                    "operands": ["i", 2.0]
+                  },
+                  1.0
+                ]
+              },
+              "then": [
+                {
+                  "statement": "continue"
+                }
+              ],
+              "else": []
+            },
+            {
+              "statement": "assign",
+              "name": "sum",
+              "value": {
+                "operation": "add",
+                "operands": ["sum", "i"]
+              }
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "sum"
+        },
+        {
+          "statement": "return",
+          "value": "sum"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "r1",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "demo_1_basic_arithmetic",
+          "args": [],
+          "store_in": "r1"
+        },
+        {
+          "statement": "print",
+          "value": "r1"
+        },
+        {
+          "statement": "declare",
+          "name": "r2",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "demo_2_conditionals",
+          "args": [25.0, 10.0],
+          "store_in": "r2"
+        },
+        {
+          "statement": "print",
+          "value": "r2"
+        },
+        {
+          "statement": "declare",
+          "name": "r3",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "demo_3_loops_while",
+          "args": [],
+          "store_in": "r3"
+        },
+        {
+          "statement": "print",
+          "value": "r3"
+        },
+        {
+          "statement": "declare",
+          "name": "r4",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "demo_4_loops_for",
+          "args": [],
+          "store_in": "r4"
+        },
+        {
+          "statement": "print",
+          "value": "r4"
+        },
+        {
+          "statement": "declare",
+          "name": "r5",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "demo_5_arrays",
+          "args": [],
+          "store_in": "r5"
+        },
+        {
+          "statement": "print",
+          "value": "r5"
+        },
+        {
+          "statement": "declare",
+          "name": "r6",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "demo_6_structs_vector",
+          "args": [],
+          "store_in": "r6"
+        },
+        {
+          "statement": "print",
+          "value": "r6"
+        },
+        {
+          "statement": "declare",
+          "name": "r7",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "demo_7_structs_circle",
+          "args": [],
+          "store_in": "r7"
+        },
+        {
+          "statement": "print",
+          "value": "r7"
+        },
+        {
+          "statement": "declare",
+          "name": "r8",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "demo_8_structs_rectangle",
+          "args": [],
+          "store_in": "r8"
+        },
+        {
+          "statement": "print",
+          "value": "r8"
+        },
+        {
+          "statement": "declare",
+          "name": "r9",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "demo_9_boolean_logic",
+          "args": [],
+          "store_in": "r9"
+        },
+        {
+          "statement": "print",
+          "value": "r9"
+        },
+        {
+          "statement": "declare",
+          "name": "r10",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "demo_10_break_continue",
+          "args": [],
+          "store_in": "r10"
+        },
+        {
+          "statement": "print",
+          "value": "r10"
+        },
+        {
+          "statement": "print",
+          "value": 99999
+        }
+      ]
+    }
+  ]
+}

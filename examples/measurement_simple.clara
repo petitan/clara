@@ -1,0 +1,63 @@
+{
+  "module": "measurement_simple",
+  "imports": ["wasi_snapshot_preview1::fd_write"],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "compute_mean",
+      "params": [
+        {"name": "arr", "type": "array<float64>"},
+        {"name": "n", "type": "float64"}
+      ],
+      "returns": "float64",
+      "requires": [
+        {"condition": {"operation": "greater", "operands": ["n", 0]},
+         "message": "Array size must be positive"}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater_equal", "operands": ["result", 0.0]},
+         "message": "Mean must be non-negative"},
+        {"condition": {"operation": "less_equal", "operands": ["result", {"operation": "multiply", "operands": ["n", 10.0]}]},
+         "message": "Mean is less than n*10"}
+      ],
+      "body": [
+        {"statement": "declare", "name": "i", "type": "int32", "value": 0},
+        {"statement": "declare", "name": "sum", "type": "float64", "value": 0.0},
+
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "int32",
+          "start": 0,
+          "end": 3,
+          "body": [
+            {"statement": "assign", "name": "sum",
+             "value": {
+               "operation": "add",
+               "operands": [
+                 "sum",
+                 {"call": {"function": "__array_get", "args": ["arr", "i"]}}
+               ]
+             }}
+          ]
+        },
+
+        {"statement": "return",
+         "value": {"operation": "divide", "operands": ["sum", 3.0]}}
+      ]
+    },
+
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "ensures": [
+        {"condition": true}
+      ],
+      "body": [
+        {"statement": "print", "value": "Test"}
+      ]
+    }
+  ]
+}

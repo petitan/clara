@@ -1,0 +1,47 @@
+{
+  "module": "StringTest",
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "get_hello",
+      "params": [],
+      "returns": "string",
+      "requires": [
+        {
+          "condition": true,
+          "message": "No preconditions"
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": "hello_world"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "get_test",
+      "params": [],
+      "returns": "string",
+      "requires": [
+        {
+          "condition": true,
+          "message": "No preconditions"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "str",
+          "type": "string",
+          "value": "test_string"
+        },
+        {
+          "statement": "return",
+          "value": "str"
+        }
+      ]
+    }
+  ]
+}

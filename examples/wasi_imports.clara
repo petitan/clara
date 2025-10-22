@@ -1,0 +1,35 @@
+{
+  "module": "wasi_example",
+  "imports": [
+    "wasi_snapshot_preview1::fd_read",
+    "wasi_snapshot_preview1::random_get"
+  ],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": "WASI Imports Example\n"
+        },
+        {
+          "statement": "declare",
+          "name": "status",
+          "type": "int32",
+          "value": 0
+        },
+        {
+          "statement": "print",
+          "value": "status"
+        }
+      ]
+    }
+  ]
+}

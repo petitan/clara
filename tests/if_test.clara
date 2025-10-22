@@ -1,0 +1,49 @@
+{
+  "module": "Test.If",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "max",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "ensures": [
+        {
+          "condition": {
+            "operation": "and",
+            "operands": [
+              {"operation": "greater_equal", "operands": ["result", "a"]},
+              {"operation": "greater_equal", "operands": ["result", "b"]}
+            ]
+          },
+          "message": "Result must be >= both inputs"
+        }
+      ],
+      "body": [
+        {
+          "statement": "if",
+          "condition": {
+            "operation": "greater",
+            "operands": ["a", "b"]
+          },
+          "then": [
+            {
+              "statement": "return",
+              "value": "a"
+            }
+          ],
+          "else": [
+            {
+              "statement": "return",
+              "value": "b"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>CLARA Interactive Echo - External Function Calls</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Consolas', 'Monaco', monospace;
+      padding: 0;
+      margin: 0;
+      background: linear-gradient(135deg, #1e1e1e 0%, #2d2d30 100%);
+      color: #00ff00;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .terminal {
+      width: 90%;
+      max-width: 800px;
+      background: #0a0a0a;
+      border: 3px solid #00ff00;
+      border-radius: 8px;
+      box-shadow: 0 0 30px rgba(0, 255, 0, 0.3);
+      overflow: hidden;
+    }
+    .terminal-header {
+      background: #00ff00;
+      color: #0a0a0a;
+      padding: 12px 20px;
+      font-weight: bold;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .terminal-body {
+      padding: 20px;
+    }
+    .title {
+      color: #00ccff;
+      font-size: 20px;
+      margin-bottom: 10px;
+      text-shadow: 0 0 10px rgba(0, 204, 255, 0.5);
+    }
+    .subtitle {
+      color: #888;
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+    #output {
+      background: #000;
+      padding: 15px;
+      border: 1px solid #333;
+      border-radius: 4px;
+      min-height: 200px;
+      max-height: 300px;
+      overflow-y: auto;
+      margin-bottom: 20px;
+      white-space: pre-wrap;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #00ff00;
+    }
+    .input-area {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    #userInput {
+      flex: 1;
+      background: #1a1a1a;
+      border: 2px solid #00ff00;
+      color: #00ff00;
+      padding: 12px 15px;
+      font-family: 'Consolas', monospace;
+      font-size: 16px;
+      border-radius: 4px;
+      outline: none;
+    }
+    #userInput:focus {
+      border-color: #00ccff;
+      box-shadow: 0 0 10px rgba(0, 204, 255, 0.3);
+    }
+    button {
+      background: linear-gradient(135deg, #00ff00 0%, #00cc00 100%);
+      color: #000;
+      border: none;
+      padding: 12px 30px;
+      font-family: 'Consolas', monospace;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    button:disabled {
+      background: #333;
+      color: #666;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .status {
+      padding: 10px 15px;
+      background: rgba(0, 255, 0, 0.1);
+      border-left: 4px solid #00ff00;
+      border-radius: 4px;
+      font-size: 13px;
+      margin-bottom: 15px;
+    }
+    .status.error {
+      background: rgba(255, 0, 0, 0.1);
+      border-left-color: #ff0000;
+      color: #ff6666;
+    }
+    .info-box {
+      background: rgba(0, 100, 200, 0.1);
+      border: 1px solid #0080ff;
+      padding: 12px;
+      border-radius: 4px;
+      margin-top: 15px;
+      font-size: 12px;
+      color: #00ccff;
+    }
+    .prompt {
+      color: #00ccff;
+      margin-right: 5px;
+    }
+    .echo-line {
+      color: #ffaa00;
+    }
+  </style>
+</head>
+<body>
+  <div class="terminal">
+    <div class="terminal-header">
+      🖥️ CLARA Interactive Echo Terminal
+    </div>
+    <div class="terminal-body">
+      <div class="title">External Function Call Demo - Interactive I/O</div>
+      <div class="subtitle">Type something and press Enter or click Echo!</div>
+
+      <div id="status" class="status">Loading WASM module...</div>
+
+      <div id="output">Initializing...</div>
+
+      <div class="input-area">
+        <input
+          type="text"
+          id="userInput"
+          placeholder="Type your message here..."
+          disabled
+        />
+        <button id="echoBtn" disabled>Echo!</button>
+      </div>
+
+      <div class="info-box">
+        <strong>How it works:</strong><br>
+        1. Your input is written to WASM memory (simulated stdin)<br>
+        2. CLARA calls <code>fd_read</code> to read from stdin<br>
+        3. CLARA calls <code>fd_write</code> to write to stdout<br>
+        4. Output appears in the terminal above<br>
+        <br>
+        <strong>This demonstrates:</strong> Type-safe external function calls (FFI) with WASI!
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const output = document.getElementById('output');
+    const statusDiv = document.getElementById('status');
+    const userInput = document.getElementById('userInput');
+    const echoBtn = document.getElementById('echoBtn');
+
+    let wasmModule;
+    let memory;
+    let inputBuffer = '';
+
+    // WASI polyfills
+    const wasiImports = {
+      wasi_snapshot_preview1: {
+        fd_write: (fd, iov, iovcnt, pwritten) => {
+          if (fd !== 1 && fd !== 2) return -1;
+
+          const view = new DataView(memory.buffer);
+          const decoder = new TextDecoder();
+          let written = 0;
+
+          for (let i = 0; i < iovcnt; i++) {
+            const ptr = view.getUint32(iov + i * 8, true);
+            const len = view.getUint32(iov + i * 8 + 4, true);
+            const bytes = new Uint8Array(memory.buffer, ptr, len);
+            const text = decoder.decode(bytes);
+
+            // Echo output styling
+            const lines = text.split('\n');
+            lines.forEach((line, idx) => {
+              if (line.trim()) {
+                addOutput('echo', line);
+              }
+              if (idx < lines.length - 1) {
+                addOutput('normal', '');
+              }
+            });
+
+            written += len;
+          }
+
+          view.setUint32(pwritten, written, true);
+          return 0;
+        },
+
+        fd_read: (fd, iov, iovcnt, pread) => {
+          if (fd !== 0) return -1;
+
+          const view = new DataView(memory.buffer);
+          const encoder = new TextEncoder();
+
+          // Encode the input buffer
+          const encoded = encoder.encode(inputBuffer);
+          const bytesToRead = Math.min(encoded.length, 256);
+
+          if (iovcnt > 0) {
+            const ptr = view.getUint32(iov, true);
+            const len = view.getUint32(iov + 4, true);
+
+            const actualLen = Math.min(bytesToRead, len);
+            const target = new Uint8Array(memory.buffer, ptr, actualLen);
+            target.set(encoded.slice(0, actualLen));
+
+            view.setUint32(pread, actualLen, true);
+            return 0;
+          }
+
+          view.setUint32(pread, 0, true);
+          return 0;
+        }
+      }
+    };
+
+    function addOutput(type, text) {
+      const line = document.createElement('div');
+      if (type === 'prompt') {
+        line.innerHTML = `<span class="prompt">$ </span>${escapeHtml(text)}`;
+      } else if (type === 'echo') {
+        line.innerHTML = `<span class="echo-line">Echo: ${escapeHtml(text)}</span>`;
+      } else {
+        line.textContent = text;
+      }
+      output.appendChild(line);
+      output.scrollTop = output.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function setStatus(message, isError = false) {
+      statusDiv.textContent = message;
+      statusDiv.className = isError ? 'status error' : 'status';
+    }
+
+    function performEcho() {
+      const text = userInput.value.trim();
+      if (!text) return;
+
+      // Display input
+      addOutput('prompt', text);
+
+      // Set input buffer for WASM to read
+      inputBuffer = text + '\n';
+
+      try {
+        // Call the CLARA echo_once function
+        const result = wasmModule.exports.echo_once();
+
+        if (result !== 0) {
+          addOutput('normal', `[Read returned: ${result}]`);
+        }
+
+        userInput.value = '';
+        userInput.focus();
+      } catch (err) {
+        addOutput('normal', `Error: ${err.message}`);
+        console.error('Echo error:', err);
+      }
+    }
+
+    // Load WASM module
+    WebAssembly.instantiateStreaming(fetch('interactive_echo.wasm'), wasiImports)
+      .then(result => {
+        wasmModule = result.instance;
+        memory = wasmModule.exports.memory;
+
+        console.log('WASM loaded:', Object.keys(wasmModule.exports));
+
+        // Clear output and run _start
+        output.textContent = '';
+        wasmModule.exports._start();
+
+        setStatus('✅ Ready! Type something and press Enter or click Echo!');
+
+        // Enable input
+        userInput.disabled = false;
+        echoBtn.disabled = false;
+        userInput.focus();
+
+        addOutput('normal', '');
+      })
+      .catch(err => {
+        console.error('Failed to load WASM:', err);
+        output.textContent = '❌ Error loading WASM module:\n' + err.message;
+        setStatus('❌ Failed to load module', true);
+      });
+
+    // Event listeners
+    echoBtn.addEventListener('click', performEcho);
+
+    userInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        performEcho();
+      }
+    });
+  </script>
+</body>
+</html>

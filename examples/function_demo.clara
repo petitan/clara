@@ -1,0 +1,504 @@
+{
+  "module": "function_demo",
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "fibonacci",
+      "params": [
+        {"name": "n", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {"condition": {"operation": "greater_equal", "operands": ["n", 0]}}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater_equal", "operands": ["result", 0]}}
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "a",
+          "type": "number",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "b",
+          "type": "number",
+          "value": 1
+        },
+        {
+          "statement": "declare",
+          "name": "temp",
+          "type": "number",
+          "value": 0
+        },
+        {
+          "statement": "if",
+          "condition": {"operation": "less", "operands": ["n", 1]},
+          "then": [
+            {
+              "statement": "return",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "number",
+          "start": 2,
+          "end": {"operation": "add", "operands": ["n", 1]},
+          "body": [
+            {
+              "statement": "assign",
+              "name": "temp",
+              "value": {"operation": "add", "operands": ["a", "b"]}
+            },
+            {
+              "statement": "assign",
+              "name": "a",
+              "value": "b"
+            },
+            {
+              "statement": "assign",
+              "name": "b",
+              "value": "temp"
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "b"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "factorial",
+      "params": [
+        {"name": "n", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {"condition": {"operation": "greater_equal", "operands": ["n", 0]}}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater", "operands": ["result", 0]}}
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "number",
+          "value": 1
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "number",
+          "start": 1,
+          "end": {"operation": "add", "operands": ["n", 1]},
+          "body": [
+            {
+              "statement": "assign",
+              "name": "result",
+              "value": {"operation": "multiply", "operands": ["result", "i"]}
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "sum_to_n",
+      "params": [
+        {"name": "n", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {"condition": {"operation": "greater_equal", "operands": ["n", 0]}}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater_equal", "operands": ["result", 0]}}
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "sum",
+          "type": "number",
+          "value": 0
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "number",
+          "start": 1,
+          "end": {"operation": "add", "operands": ["n", 1]},
+          "body": [
+            {
+              "statement": "assign",
+              "name": "sum",
+              "value": {"operation": "add", "operands": ["sum", "i"]}
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "sum"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "power",
+      "params": [
+        {"name": "base", "type": "number"},
+        {"name": "exp", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {"condition": {"operation": "greater_equal", "operands": ["exp", 0]}}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater", "operands": ["result", 0]}}
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "number",
+          "value": 1
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "number",
+          "start": 1,
+          "end": {"operation": "add", "operands": ["exp", 1]},
+          "body": [
+            {
+              "statement": "assign",
+              "name": "result",
+              "value": {"operation": "multiply", "operands": ["result", "base"]}
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [
+        {"condition": true}
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": "\n╔═══════════════════════════════════════════════════════════╗\n"
+        },
+        {
+          "statement": "print",
+          "value": "║     CLARA FUNCTION CALL DEMO - Függvényhívások          ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "╚═══════════════════════════════════════════════════════════╝\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "print",
+          "value": "🔢 FIBONACCI SEQUENCE (első 10 szám):\n"
+        },
+        {
+          "statement": "print",
+          "value": "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        },
+        {
+          "statement": "for",
+          "variable": "n",
+          "type": "number",
+          "start": 0,
+          "end": 10,
+          "body": [
+            {
+              "statement": "declare",
+              "name": "fib_result",
+              "type": "number"
+            },
+            {
+              "statement": "call",
+              "function": "fibonacci",
+              "args": ["n"],
+              "store_in": "fib_result"
+            },
+            {
+              "statement": "print",
+              "value": "  fib("
+            },
+            {
+              "statement": "print",
+              "value": "█"
+            },
+            {
+              "statement": "print",
+              "value": ") = "
+            },
+            {
+              "statement": "for",
+              "variable": "bar",
+              "type": "number",
+              "start": 1,
+              "end": {"operation": "add", "operands": ["fib_result", 1]},
+              "body": [
+                {
+                  "statement": "print",
+                  "value": "█"
+                }
+              ]
+            },
+            {
+              "statement": "print",
+              "value": "\n"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "\n📐 FACTORIAL (n!):\n"
+        },
+        {
+          "statement": "print",
+          "value": "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        },
+        {
+          "statement": "for",
+          "variable": "n",
+          "type": "number",
+          "start": 0,
+          "end": 8,
+          "body": [
+            {
+              "statement": "declare",
+              "name": "fact_result",
+              "type": "number"
+            },
+            {
+              "statement": "call",
+              "function": "factorial",
+              "args": ["n"],
+              "store_in": "fact_result"
+            },
+            {
+              "statement": "print",
+              "value": "  "
+            },
+            {
+              "statement": "for",
+              "variable": "num",
+              "type": "number",
+              "start": 1,
+              "end": {"operation": "add", "operands": ["n", 1]},
+              "body": [
+                {
+                  "statement": "print",
+                  "value": "█"
+                }
+              ]
+            },
+            {
+              "statement": "print",
+              "value": "! = "
+            },
+            {
+              "statement": "for",
+              "variable": "bar2",
+              "type": "number",
+              "start": 1,
+              "end": {"operation": "add", "operands": [{"operation": "divide", "operands": ["fact_result", 10]}, 1]},
+              "body": [
+                {
+                  "statement": "print",
+                  "value": "▓"
+                }
+              ]
+            },
+            {
+              "statement": "print",
+              "value": "\n"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "\n➕ SUMMATION (1 + 2 + ... + n):\n"
+        },
+        {
+          "statement": "print",
+          "value": "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        },
+        {
+          "statement": "for",
+          "variable": "n",
+          "type": "number",
+          "start": 1,
+          "end": 11,
+          "body": [
+            {
+              "statement": "declare",
+              "name": "sum_result",
+              "type": "number"
+            },
+            {
+              "statement": "call",
+              "function": "sum_to_n",
+              "args": ["n"],
+              "store_in": "sum_result"
+            },
+            {
+              "statement": "print",
+              "value": "  Σ(1.."
+            },
+            {
+              "statement": "for",
+              "variable": "x",
+              "type": "number",
+              "start": 1,
+              "end": {"operation": "add", "operands": ["n", 1]},
+              "body": [
+                {
+                  "statement": "print",
+                  "value": "█"
+                }
+              ]
+            },
+            {
+              "statement": "print",
+              "value": ") = "
+            },
+            {
+              "statement": "for",
+              "variable": "bar3",
+              "type": "number",
+              "start": 1,
+              "end": {"operation": "add", "operands": ["sum_result", 1]},
+              "body": [
+                {
+                  "statement": "print",
+                  "value": "░"
+                }
+              ]
+            },
+            {
+              "statement": "print",
+              "value": "\n"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "\n⚡ POWER (2^n):\n"
+        },
+        {
+          "statement": "print",
+          "value": "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        },
+        {
+          "statement": "for",
+          "variable": "n",
+          "type": "number",
+          "start": 0,
+          "end": 9,
+          "body": [
+            {
+              "statement": "declare",
+              "name": "pow_result",
+              "type": "number"
+            },
+            {
+              "statement": "call",
+              "function": "power",
+              "args": [2, "n"],
+              "store_in": "pow_result"
+            },
+            {
+              "statement": "print",
+              "value": "  2^"
+            },
+            {
+              "statement": "for",
+              "variable": "exp",
+              "type": "number",
+              "start": 1,
+              "end": {"operation": "add", "operands": ["n", 1]},
+              "body": [
+                {
+                  "statement": "print",
+                  "value": "█"
+                }
+              ]
+            },
+            {
+              "statement": "print",
+              "value": " = "
+            },
+            {
+              "statement": "for",
+              "variable": "bar4",
+              "type": "number",
+              "start": 1,
+              "end": {"operation": "add", "operands": [{"operation": "divide", "operands": ["pow_result", 4]}, 1]},
+              "body": [
+                {
+                  "statement": "print",
+                  "value": "▓"
+                }
+              ]
+            },
+            {
+              "statement": "print",
+              "value": "\n"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "\n╔═══════════════════════════════════════════════════════════╗\n"
+        },
+        {
+          "statement": "print",
+          "value": "║  ✅ Mind a 4 függvény meghívva ciklusokban!              ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║  ✅ Eredmények vizualizálva bar chartokkal!              ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║  ✅ 100% CLARA - Design by Contract!                     ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "╚═══════════════════════════════════════════════════════════╝\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        }
+      ]
+    }
+  ]
+}

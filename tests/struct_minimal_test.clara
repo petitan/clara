@@ -1,0 +1,30 @@
+{
+  "module": "struct_minimal",
+  "imports": [],
+  "structs": [
+    {
+      "visibility": "public",
+      "struct": "Point",
+      "fields": [
+        {"name": "x", "type": "float64"},
+        {"name": "y", "type": "float64"}
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": 42
+        }
+      ]
+    }
+  ]
+}

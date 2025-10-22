@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>CLARA WebAssembly Demos</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding: 40px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      margin: 0;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      padding: 40px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 42px;
+    }
+    .subtitle {
+      text-align: center;
+      color: #666;
+      font-size: 18px;
+      margin-bottom: 40px;
+    }
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+      margin-top: 30px;
+    }
+    .demo-card {
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 24px;
+      transition: all 0.3s ease;
+      background: white;
+    }
+    .demo-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      border-color: #667eea;
+    }
+    .demo-card h3 {
+      margin-top: 0;
+      color: #333;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .demo-card p {
+      color: #666;
+      line-height: 1.6;
+      margin: 12px 0;
+    }
+    .demo-card a {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 10px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      text-decoration: none;
+      border-radius: 6px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    .demo-card a:hover {
+      transform: translateX(4px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      background: #667eea;
+      color: white;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+      margin-left: 8px;
+    }
+    .badge.new {
+      background: #ff6b6b;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    .features {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 24px;
+      margin: 30px 0;
+    }
+    .features h2 {
+      color: #333;
+      margin-top: 0;
+    }
+    .feature-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+    .feature-item {
+      display: flex;
+      align-items: start;
+      gap: 12px;
+    }
+    .feature-icon {
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚀 CLARA WebAssembly Demos</h1>
+    <p class="subtitle">Explore Design by Contract programming compiled to WebAssembly</p>
+
+    <div class="features">
+      <h2>✨ Language Features</h2>
+      <div class="feature-list">
+        <div class="feature-item">
+          <span class="feature-icon">🎯</span>
+          <div>
+            <strong>Design by Contract</strong><br>
+            <small>Runtime precondition & postcondition validation</small>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="feature-icon">🛡️</span>
+          <div>
+            <strong>Security Features</strong><br>
+            <small>Integer overflow, float safety, bounds checking</small>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="feature-icon">🔗</span>
+          <div>
+            <strong>External Calls (NEW!)</strong><br>
+            <small>Type-safe FFI with WASI functions</small>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="feature-icon">📦</span>
+          <div>
+            <strong>Data Structures</strong><br>
+            <small>Arrays, structs, enums with pattern matching</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2 style="color: #333; margin-top: 40px;">📋 Available Demos</h2>
+    <div class="demo-grid">
+
+      <div class="demo-card">
+        <h3>
+          🌐 External Function Calls
+          <span class="badge new">NEW</span>
+        </h3>
+        <p>
+          Demonstrates CLARA's new external function call feature.
+          Calls WASI <code>fd_write</code> directly from CLARA code with full type safety.
+        </p>
+        <a href="tty_echo.html">Launch Demo →</a>
+      </div>
+
+      <div class="demo-card">
+        <h3>👋 Hello World</h3>
+        <p>
+          Simple introduction to CLARA with print statements and WASI I/O integration.
+        </p>
+        <a href="hello.html">Launch Demo →</a>
+      </div>
+
+      <div class="demo-card">
+        <h3>🎨 Visual Demo</h3>
+        <p>
+          Interactive visualization of CLARA contract validation with animations.
+        </p>
+        <a href="visual.html">Launch Demo →</a>
+      </div>
+
+      <div class="demo-card">
+        <h3>🔧 Function Examples</h3>
+        <p>
+          Function calls, parameter passing, return values, and contract validation.
+        </p>
+        <a href="functions.html">Launch Demo →</a>
+      </div>
+
+      <div class="demo-card">
+        <h3>📚 Array Operations</h3>
+        <p>
+          Array creation, indexing, bounds checking, and runtime safety.
+        </p>
+        <a href="array_demo.html">Launch Demo →</a>
+      </div>
+
+      <div class="demo-card">
+        <h3>✅ Contract Verification</h3>
+        <p>
+          Design by Contract in action: preconditions, postconditions, and contract modes.
+        </p>
+        <a href="verification.html">Launch Demo →</a>
+      </div>
+
+      <div class="demo-card">
+        <h3>🎯 Comprehensive Demo</h3>
+        <p>
+          Full feature showcase: contracts, structs, arrays, control flow, and more.
+        </p>
+        <a href="comprehensive_demo.html">Launch Demo →</a>
+      </div>
+
+    </div>
+
+    <div style="margin-top: 50px; padding-top: 30px; border-top: 2px solid #e0e0e0; text-align: center; color: #666;">
+      <p><strong>CLARA Compiler v0.1.0</strong></p>
+      <p>Clean Language for Reliable Applications • JSON-based • WebAssembly Target</p>
+      <p style="font-size: 14px; margin-top: 20px;">
+        ⭐ External Function Calls • Design by Contract • Type Safety • WASI Integration
+      </p>
+    </div>
+  </div>
+</body>
+</html>

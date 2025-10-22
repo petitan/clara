@@ -1,0 +1,218 @@
+{
+  "module": "overflow_integer",
+  "imports": [],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_i32_add_overflow",
+      "params": [{"name": "mode", "type": "int32"}],
+      "returns": "void",
+      "requires": [
+        {
+          "condition": {"operation": "greater_equal", "operands": ["mode", 0]},
+          "message": "Test mode must be non-negative"
+        }
+      ],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "max",
+          "type": "int32",
+          "value": 2147483647
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "int32"
+        },
+        {
+          "statement": "assign",
+          "name": "result",
+          "value": {
+            "operation": "add",
+            "operands": ["max", 1]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_i32_sub_underflow",
+      "params": [{"name": "mode", "type": "int32"}],
+      "returns": "void",
+      "requires": [
+        {
+          "condition": {"operation": "greater_equal", "operands": ["mode", 0]},
+          "message": "Test mode must be non-negative"
+        }
+      ],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "min",
+          "type": "int32",
+          "value": -2147483648
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "int32"
+        },
+        {
+          "statement": "assign",
+          "name": "result",
+          "value": {
+            "operation": "subtract",
+            "operands": ["min", 1]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_i32_mul_overflow",
+      "params": [{"name": "mode", "type": "int32"}],
+      "returns": "void",
+      "requires": [
+        {
+          "condition": {"operation": "greater_equal", "operands": ["mode", 0]},
+          "message": "Test mode must be non-negative"
+        }
+      ],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "big",
+          "type": "int32",
+          "value": 100000
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "int32"
+        },
+        {
+          "statement": "assign",
+          "name": "result",
+          "value": {
+            "operation": "multiply",
+            "operands": ["big", "big"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_i32_div_zero",
+      "params": [{"name": "mode", "type": "int32"}],
+      "returns": "void",
+      "requires": [
+        {
+          "condition": {"operation": "greater_equal", "operands": ["mode", 0]},
+          "message": "Test mode must be non-negative"
+        }
+      ],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "x",
+          "type": "int32",
+          "value": 10
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "int32"
+        },
+        {
+          "statement": "assign",
+          "name": "result",
+          "value": {
+            "operation": "divide",
+            "operands": ["x", 0]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_i32_safe",
+      "params": [],
+      "returns": "int32",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": [
+              "result",
+              {"operation": "add", "operands": ["a", "b"]}
+            ]
+          },
+          "message": "Result must equal a + b"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "a",
+          "type": "int32",
+          "value": 100
+        },
+        {
+          "statement": "declare",
+          "name": "b",
+          "type": "int32",
+          "value": 200
+        },
+        {
+          "statement": "return",
+          "value": {
+            "operation": "add",
+            "operands": ["a", "b"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {"operation": "greater", "operands": ["result", 0]},
+          "message": "Result must be positive after execution"
+        }
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": 9999
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "int32"
+        },
+        {
+          "statement": "call",
+          "function": "test_i32_safe",
+          "args": [],
+          "store_in": "result"
+        },
+        {
+          "statement": "print",
+          "value": "result"
+        }
+      ]
+    }
+  ]
+}

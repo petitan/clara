@@ -1,0 +1,42 @@
+{
+  "module": "Math",
+  "imports": [],
+  "structs": [],
+  "functions": [{
+    "visibility": "public",
+    "name": "factorial",
+    "params": [
+      {"name": "n", "type": "int32"}
+    ],
+    "returns": "int32",
+    "requires": [
+      {"condition": {"operation": "greater_equal", "operands": ["n", 0]}},
+      {"condition": {"operation": "less_equal", "operands": ["n", 12]}}
+    ],
+    "ensures": [
+      {"condition": {"operation": "greater", "operands": ["result", 0]}},
+      {"condition": {"operation": "greater_equal", "operands": ["result", "n"]}}
+    ],
+    "body": [
+      {"statement": "declare", "name": "result", "type": "int32", "value": 1},
+      {"statement": "declare", "name": "i", "type": "int32", "value": 1},
+      {
+        "statement": "while",
+        "condition": {"operation": "less_equal", "operands": ["i", "n"]},
+        "body": [
+          {
+            "statement": "assign",
+            "name": "result",
+            "value": {"operation": "multiply", "operands": ["result", "i"]}
+          },
+          {
+            "statement": "assign",
+            "name": "i",
+            "value": {"operation": "add", "operands": ["i", 1]}
+          }
+        ]
+      },
+      {"statement": "return", "value": "result"}
+    ]
+  }]
+}

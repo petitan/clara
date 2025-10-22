@@ -1,0 +1,53 @@
+{
+  "module": "ownership_copy_test",
+  "imports": [],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_copy_types_no_move",
+      "params": [{"name": "mode", "type": "int32"}],
+      "returns": "void",
+      "requires": [{"condition": {"operation": "greater_equal", "operands": ["mode", 0]}}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "x",
+          "type": "int32",
+          "value": 42
+        },
+        {
+          "statement": "declare",
+          "name": "y",
+          "type": "int32",
+          "value": "x"
+        },
+        {
+          "statement": "print",
+          "value": "x"
+        },
+        {
+          "statement": "print",
+          "value": "y"
+        }
+      ]
+    },
+    {
+      "visibility": "private",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "call",
+          "function": "test_copy_types_no_move",
+          "args": [0]
+        }
+      ]
+    }
+  ]
+}

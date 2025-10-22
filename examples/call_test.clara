@@ -1,0 +1,41 @@
+{
+  "module": "call_test",
+  "imports": ["wasi_snapshot_preview1::fd_write"],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "add_numbers",
+      "params": [
+        {"name": "a", "type": "float64"},
+        {"name": "b", "type": "float64"}
+      ],
+      "returns": "float64",
+      "requires": [
+        {"condition": {"operation": "greater_equal", "operands": ["a", 0.0]}}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater_equal", "operands": ["result", "a"]}}
+      ],
+      "body": [
+        {"statement": "return",
+         "value": {"operation": "add", "operands": ["a", "b"]}}
+      ]
+    },
+
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "ensures": [
+        {"condition": true}
+      ],
+      "body": [
+        {"statement": "declare", "name": "sum", "type": "float64",
+         "value": {"statement": "float64", "function": "add_numbers", "args": [1.0, 2.0]}},
+
+        {"statement": "print", "value": "sum"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,318 @@
+{
+  "module": "animated_demo",
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "count_to_20",
+      "params": [],
+      "returns": "number",
+      "requires": [
+        {"condition": true}
+      ],
+      "ensures": [
+        {"condition": {"operation": "equal", "operands": ["result", 20]}}
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": "\n╔═══════════════════════════════════════╗\n"
+        },
+        {
+          "statement": "print",
+          "value": "║   CLARA ANIMATED COUNTER DEMO        ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "╚═══════════════════════════════════════╝\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "number",
+          "start": 1,
+          "end": 21,
+          "body": [
+            {
+              "statement": "print",
+              "value": "█"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "\n\n"
+        },
+        {
+          "statement": "print",
+          "value": "Fibonacci sequence:\n"
+        },
+        {
+          "statement": "return",
+          "value": 20
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "fibonacci",
+      "params": [
+        {"name": "n", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {"condition": {"operation": "greater_equal", "operands": ["n", 0]}}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater_equal", "operands": ["result", 0]}}
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "a",
+          "type": "number",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "b",
+          "type": "number",
+          "value": 1
+        },
+        {
+          "statement": "declare",
+          "name": "i",
+          "type": "number",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "temp",
+          "type": "number",
+          "value": 0
+        },
+        {
+          "statement": "if",
+          "condition": {"operation": "less", "operands": ["n", 1]},
+          "then": [
+            {
+              "statement": "return",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "number",
+          "start": 2,
+          "end": {"operation": "add", "operands": ["n", 1]},
+          "body": [
+            {
+              "statement": "assign",
+              "name": "temp",
+              "value": {"operation": "add", "operands": ["a", "b"]}
+            },
+            {
+              "statement": "assign",
+              "name": "a",
+              "value": "b"
+            },
+            {
+              "statement": "assign",
+              "name": "b",
+              "value": "temp"
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "b"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [
+        {"condition": true}
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": "\n╔═══════════════════════════════════════════════════════════╗\n"
+        },
+        {
+          "statement": "print",
+          "value": "║                                                           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║        ██████╗██╗      █████╗ ██████╗  █████╗            ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║       ██╔════╝██║     ██╔══██╗██╔══██╗██╔══██╗           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║       ██║     ██║     ███████║██████╔╝███████║           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║       ██║     ██║     ██╔══██║██╔══██╗██╔══██║           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║       ╚██████╗███████╗██║  ██║██║  ██║██║  ██║           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║        ╚═════╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "║                                                           ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "╚═══════════════════════════════════════════════════════════╝\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "print",
+          "value": "🔢 PROGRESS BAR:\n"
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "number",
+          "start": 1,
+          "end": 51,
+          "body": [
+            {
+              "statement": "print",
+              "value": "█"
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": " 100%\n\n"
+        },
+        {
+          "statement": "print",
+          "value": "📊 HISTOGRAM:\n"
+        },
+        {
+          "statement": "print",
+          "value": "10: ██████████\n"
+        },
+        {
+          "statement": "print",
+          "value": "20: ████████████████████\n"
+        },
+        {
+          "statement": "print",
+          "value": "30: ██████████████████████████████\n"
+        },
+        {
+          "statement": "print",
+          "value": "15: ███████████████\n"
+        },
+        {
+          "statement": "print",
+          "value": " 5: █████\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "print",
+          "value": "🌟 STAR PATTERN:\n"
+        },
+        {
+          "statement": "print",
+          "value": "    *\n"
+        },
+        {
+          "statement": "print",
+          "value": "   ***\n"
+        },
+        {
+          "statement": "print",
+          "value": "  *****\n"
+        },
+        {
+          "statement": "print",
+          "value": " *******\n"
+        },
+        {
+          "statement": "print",
+          "value": "*********\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "print",
+          "value": "🎨 BOX DRAWING:\n"
+        },
+        {
+          "statement": "print",
+          "value": "┌─────────────────────────────┐\n"
+        },
+        {
+          "statement": "print",
+          "value": "│ CLARA Demo Running...       │\n"
+        },
+        {
+          "statement": "print",
+          "value": "│ ✓ Arrays                    │\n"
+        },
+        {
+          "statement": "print",
+          "value": "│ ✓ Strings                   │\n"
+        },
+        {
+          "statement": "print",
+          "value": "│ ✓ Loops                     │\n"
+        },
+        {
+          "statement": "print",
+          "value": "│ ✓ Contracts                 │\n"
+        },
+        {
+          "statement": "print",
+          "value": "└─────────────────────────────┘\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "print",
+          "value": "⚡ This is 100% CLARA - Pure JSON!\n"
+        },
+        {
+          "statement": "print",
+          "value": "🚀 Running as WebAssembly\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        }
+      ]
+    }
+  ]
+}

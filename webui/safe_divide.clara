@@ -1,0 +1,43 @@
+{
+  "module": "Demo.DbC",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "safe_divide",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {
+          "condition": {
+            "operation": "not_equal",
+            "operands": ["b", 0]
+          },
+          "message": "Divisor cannot be zero"
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": [
+              {"operation": "multiply", "operands": ["result", "b"]},
+              "a"
+            ]
+          },
+          "message": "Result must satisfy: result * b == a"
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {"operation": "divide", "operands": ["a", "b"]}
+        }
+      ]
+    }
+  ]
+}

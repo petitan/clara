@@ -1,0 +1,256 @@
+{
+  "module": "Test.NestedCalls",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "add",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {"operation": "equal", "operands": ["result", {"operation": "add", "operands": ["a", "b"]}]},
+          "message": "Result must equal a + b"
+        }
+      ],
+      "body": [
+        {"statement": "return", "value": {"operation": "add", "operands": ["a", "b"]}}
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "multiply",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {"operation": "equal", "operands": ["result", {"operation": "multiply", "operands": ["a", "b"]}]},
+          "message": "Result must equal a * b"
+        }
+      ],
+      "body": [
+        {"statement": "return", "value": {"operation": "multiply", "operands": ["a", "b"]}}
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "min",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "and",
+            "operands": [
+              {"operation": "less_equal", "operands": ["result", "a"]},
+              {"operation": "less_equal", "operands": ["result", "b"]}
+            ]
+          },
+          "message": "Result must be <= both inputs"
+        }
+      ],
+      "body": [
+        {
+          "statement": "if",
+          "condition": {"operation": "less", "operands": ["a", "b"]},
+          "then": [
+            {"statement": "return", "value": "a"}
+          ],
+          "else": [
+            {"statement": "return", "value": "b"}
+          ]
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "max",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "and",
+            "operands": [
+              {"operation": "greater_equal", "operands": ["result", "a"]},
+              {"operation": "greater_equal", "operands": ["result", "b"]}
+            ]
+          },
+          "message": "Result must be >= both inputs"
+        }
+      ],
+      "body": [
+        {
+          "statement": "if",
+          "condition": {"operation": "greater", "operands": ["a", "b"]},
+          "then": [
+            {"statement": "return", "value": "a"}
+          ],
+          "else": [
+            {"statement": "return", "value": "b"}
+          ]
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "nested_arithmetic",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"},
+        {"name": "c", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "and",
+            "operands": [
+              {"operation": "greater_equal", "operands": ["result", "c"]},
+              {
+                "operation": "or",
+                "operands": [
+                  {
+                    "operation": "or",
+                    "operands": [
+                      {"operation": "less_equal", "operands": ["a", 0]},
+                      {"operation": "less_equal", "operands": ["b", 0]}
+                    ]
+                  },
+                  {"operation": "greater_equal", "operands": ["result", "a"]}
+                ]
+              }
+            ]
+          },
+          "message": "Result must be >= c and >= a when a,b > 0"
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "add",
+            "operands": [
+              {
+                "statement": "call",
+                "function": "multiply",
+                "args": ["a", "b"]
+              },
+              "c"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "nested_minmax",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"},
+        {"name": "c", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "and",
+            "operands": [
+              {"operation": "greater_equal", "operands": ["result", "a"]},
+              {"operation": "greater_equal", "operands": ["result", "b"]}
+            ]
+          },
+          "message": "Result must be >= min(a,b)"
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "statement": "call",
+            "function": "max",
+            "args": [
+              {
+                "statement": "call",
+                "function": "min",
+                "args": ["a", "b"]
+              },
+              "c"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "deeply_nested",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "and",
+            "operands": [
+              {"operation": "greater_equal", "operands": ["result", 1]},
+              {
+                "operation": "or",
+                "operands": [
+                  {"operation": "less_equal", "operands": ["a", -1]},
+                  {"operation": "greater", "operands": ["result", "a"]}
+                ]
+              }
+            ]
+          },
+          "message": "Result must be >= 1 and > a when a >= 0"
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "statement": "call",
+            "function": "add",
+            "args": [
+              {
+                "statement": "call",
+                "function": "multiply",
+                "args": [
+                  {
+                    "statement": "call",
+                    "function": "add",
+                    "args": ["a", "b"]
+                  },
+                  2
+                ]
+              },
+              1
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

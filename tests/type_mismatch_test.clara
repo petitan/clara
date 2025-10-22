@@ -1,0 +1,53 @@
+{
+  "module": "Test.TypeMismatch",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_int_plus_float",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "x",
+          "type": "int32",
+          "value": 42
+        },
+        {
+          "statement": "declare",
+          "name": "y",
+          "type": "float64",
+          "value": 3.14
+        },
+        {
+          "statement": "declare",
+          "name": "z",
+          "type": "int32",
+          "value": {
+            "operation": "add",
+            "operands": ["x", "y"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "call",
+          "function": "test_int_plus_float",
+          "args": []
+        }
+      ]
+    }
+  ]
+}

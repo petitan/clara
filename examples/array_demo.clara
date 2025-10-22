@@ -1,0 +1,79 @@
+{
+  "module": "Examples.ArrayDemo",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "demo_sum",
+      "params": [],
+      "returns": "number",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {"operation": "equal", "operands": ["result", 150]},
+          "message": "Sum must be 150"
+        }
+      ],
+      "body": [
+        {"statement": "declare", "name": "a", "type": "number", "value": 10},
+        {"statement": "declare", "name": "b", "type": "number", "value": 20},
+        {"statement": "declare", "name": "c", "type": "number", "value": 30},
+        {"statement": "declare", "name": "d", "type": "number", "value": 40},
+        {"statement": "declare", "name": "e", "type": "number", "value": 50},
+        {"statement": "declare", "name": "sum", "type": "number", "value": 0},
+        {"statement": "assign", "name": "sum", "value": {"operation": "add", "operands": ["sum", "a"]}},
+        {"statement": "assign", "name": "sum", "value": {"operation": "add", "operands": ["sum", "b"]}},
+        {"statement": "assign", "name": "sum", "value": {"operation": "add", "operands": ["sum", "c"]}},
+        {"statement": "assign", "name": "sum", "value": {"operation": "add", "operands": ["sum", "d"]}},
+        {"statement": "assign", "name": "sum", "value": {"operation": "add", "operands": ["sum", "e"]}},
+        {"statement": "return", "value": "sum"}
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "demo_max",
+      "params": [
+        {"name": "x", "type": "number"},
+        {"name": "y", "type": "number"},
+        {"name": "z", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "and",
+            "operands": [
+              {"operation": "greater_equal", "operands": ["result", "x"]},
+              {
+                "operation": "and",
+                "operands": [
+                  {"operation": "greater_equal", "operands": ["result", "y"]},
+                  {"operation": "greater_equal", "operands": ["result", "z"]}
+                ]
+              }
+            ]
+          },
+          "message": "Result must be >= all inputs"
+        }
+      ],
+      "body": [
+        {"statement": "declare", "name": "max", "type": "number", "value": "x"},
+        {
+          "statement": "if",
+          "condition": {"operation": "greater", "operands": ["y", "max"]},
+          "then": [{"statement": "assign", "name": "max", "value": "y"}],
+          "else": []
+        },
+        {
+          "statement": "if",
+          "condition": {"operation": "greater", "operands": ["z", "max"]},
+          "then": [{"statement": "assign", "name": "max", "value": "z"}],
+          "else": []
+        },
+        {"statement": "return", "value": "max"}
+      ]
+    }
+  ]
+}

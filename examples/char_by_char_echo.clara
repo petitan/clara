@@ -1,0 +1,289 @@
+{
+  "module": "char_by_char_echo",
+  "imports": [
+    "wasi_snapshot_preview1::fd_read",
+    "wasi_snapshot_preview1::fd_write"
+  ],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "echo_char_by_char",
+      "params": [],
+      "returns": "int32",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "stdin",
+          "type": "int32",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "stdout",
+          "type": "int32",
+          "value": 1
+        },
+        {
+          "statement": "declare",
+          "name": "input_buffer_ptr",
+          "type": "int32",
+          "value": 1000
+        },
+        {
+          "statement": "declare",
+          "name": "max_len",
+          "type": "int32",
+          "value": 100
+        },
+        {
+          "statement": "declare",
+          "name": "bytes_read_ptr",
+          "type": "int32",
+          "value": 2000
+        },
+        {
+          "statement": "declare",
+          "name": "read_result",
+          "type": "int32"
+        },
+        {
+          "statement": "print",
+          "value": "Reading input...\n"
+        },
+        {
+          "statement": "assign",
+          "name": "read_result",
+          "value": {
+            "external_module": "wasi_snapshot_preview1",
+            "external_function": "fd_read",
+            "args": ["stdin", "input_buffer_ptr", "max_len", "bytes_read_ptr"]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "Processing characters...\n"
+        },
+        {
+          "statement": "declare",
+          "name": "char_array",
+          "type": "int32[]",
+          "value": {
+            "array_new": {
+              "type": "int32",
+              "length": 100
+            }
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "i",
+          "type": "int32",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "char_count",
+          "type": "int32",
+          "value": 0
+        },
+        {
+          "statement": "while",
+          "condition": {
+            "operation": "less",
+            "operands": ["i", "max_len"]
+          },
+          "body": [
+            {
+              "statement": "declare",
+              "name": "current_char",
+              "type": "int32"
+            },
+            {
+              "statement": "declare",
+              "name": "byte_addr",
+              "type": "int32"
+            },
+            {
+              "statement": "assign",
+              "name": "byte_addr",
+              "value": {
+                "operation": "add",
+                "operands": ["input_buffer_ptr", "i"]
+              }
+            },
+            {
+              "statement": "assign",
+              "name": "current_char",
+              "value": "byte_addr"
+            },
+            {
+              "statement": "if",
+              "condition": {
+                "operation": "equal",
+                "operands": ["current_char", 0]
+              },
+              "then": [
+                {
+                  "statement": "break"
+                }
+              ],
+              "else": []
+            },
+            {
+              "statement": "if",
+              "condition": {
+                "operation": "equal",
+                "operands": ["current_char", 10]
+              },
+              "then": [
+                {
+                  "statement": "break"
+                }
+              ],
+              "else": []
+            },
+            {
+              "statement": "assign",
+              "name": "char_array",
+              "index": "i",
+              "value": "current_char"
+            },
+            {
+              "statement": "assign",
+              "name": "char_count",
+              "value": {
+                "operation": "add",
+                "operands": ["char_count", 1]
+              }
+            },
+            {
+              "statement": "assign",
+              "name": "i",
+              "value": {
+                "operation": "add",
+                "operands": ["i", 1]
+              }
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "Echo output (character by character):\n"
+        },
+        {
+          "statement": "declare",
+          "name": "j",
+          "type": "int32",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "single_char_ptr",
+          "type": "int32",
+          "value": 3000
+        },
+        {
+          "statement": "declare",
+          "name": "bytes_written_ptr",
+          "type": "int32",
+          "value": 3100
+        },
+        {
+          "statement": "while",
+          "condition": {
+            "operation": "less",
+            "operands": ["j", "char_count"]
+          },
+          "body": [
+            {
+              "statement": "declare",
+              "name": "ch",
+              "type": "int32"
+            },
+            {
+              "statement": "assign",
+              "name": "ch",
+              "value": {
+                "array_index": {
+                  "array": "char_array",
+                  "index": "j"
+                }
+              }
+            },
+            {
+              "statement": "declare",
+              "name": "write_result",
+              "type": "int32"
+            },
+            {
+              "statement": "assign",
+              "name": "write_result",
+              "value": {
+                "external_module": "wasi_snapshot_preview1",
+                "external_function": "fd_write",
+                "args": ["stdout", "single_char_ptr", 1, "bytes_written_ptr"]
+              }
+            },
+            {
+              "statement": "assign",
+              "name": "j",
+              "value": {
+                "operation": "add",
+                "operands": ["j", 1]
+              }
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "return",
+          "value": "char_count"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": "=== Character-by-Character Echo ===\n"
+        },
+        {
+          "statement": "print",
+          "value": "Type something and press Enter!\n"
+        },
+        {
+          "statement": "print",
+          "value": "Each character will be echoed individually.\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "int32"
+        },
+        {
+          "statement": "call",
+          "function": "echo_char_by_char",
+          "args": [],
+          "store_in": "result"
+        }
+      ]
+    }
+  ]
+}

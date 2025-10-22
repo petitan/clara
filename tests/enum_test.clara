@@ -1,0 +1,271 @@
+{
+  "module": "enum_test",
+  "imports": [],
+  "enums": [
+    {
+      "visibility": "public",
+      "enum": "Shape",
+      "variants": [
+        {"name": "Circle", "fields": [
+          {"name": "radius", "type": "float64"}
+        ]},
+        {"name": "Rectangle", "fields": [
+          {"name": "width", "type": "float64"},
+          {"name": "height", "type": "float64"}
+        ]},
+        {"name": "Point", "fields": []}
+      ]
+    },
+    {
+      "visibility": "public",
+      "enum": "Option",
+      "variants": [
+        {"name": "Some", "fields": [
+          {"name": "value", "type": "float64"}
+        ]},
+        {"name": "None", "fields": []}
+      ]
+    }
+  ],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_enum_with_data",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["result", 0]
+          },
+          "message": "Area must be positive"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "shape",
+          "type": "Shape",
+          "value": {
+            "enum_name": "Shape",
+            "variant": "Circle",
+            "values": [5.0]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "area",
+          "type": "float64",
+          "value": 0.0
+        },
+        {
+          "statement": "match",
+          "scrutinee": "shape",
+          "arms": [
+            {
+              "pattern": {
+                "enum_variant": {
+                  "enum_name": "Shape",
+                  "variant": "Circle",
+                  "bindings": ["r"]
+                }
+              },
+              "body": [
+                {
+                  "statement": "declare",
+                  "name": "pi",
+                  "type": "float64",
+                  "value": 3.14159
+                },
+                {
+                  "statement": "assign",
+                  "name": "area",
+                  "value": {
+                    "operation": "multiply",
+                    "operands": [
+                      "pi",
+                      {
+                        "operation": "multiply",
+                        "operands": ["r", "r"]
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "pattern": {
+                "enum_variant": {
+                  "enum_name": "Shape",
+                  "variant": "Rectangle",
+                  "bindings": ["w", "h"]
+                }
+              },
+              "body": [
+                {
+                  "statement": "assign",
+                  "name": "area",
+                  "value": {
+                    "operation": "multiply",
+                    "operands": ["w", "h"]
+                  }
+                }
+              ]
+            },
+            {
+              "pattern": {
+                "enum_variant": {
+                  "enum_name": "Shape",
+                  "variant": "Point",
+                  "bindings": []
+                }
+              },
+              "body": [
+                {
+                  "statement": "assign",
+                  "name": "area",
+                  "value": 0.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "area"
+        },
+        {
+          "statement": "return",
+          "value": "area"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_option_type",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "maybe",
+          "type": "Option",
+          "value": {
+            "enum_name": "Option",
+            "variant": "Some",
+            "values": [42.0]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "float64",
+          "value": 0.0
+        },
+        {
+          "statement": "match",
+          "scrutinee": "maybe",
+          "arms": [
+            {
+              "pattern": {
+                "enum_variant": {
+                  "enum_name": "Option",
+                  "variant": "Some",
+                  "bindings": ["v"]
+                }
+              },
+              "body": [
+                {
+                  "statement": "assign",
+                  "name": "result",
+                  "value": "v"
+                }
+              ]
+            },
+            {
+              "pattern": {
+                "enum_variant": {
+                  "enum_name": "Option",
+                  "variant": "None",
+                  "bindings": []
+                }
+              },
+              "body": [
+                {
+                  "statement": "assign",
+                  "name": "result",
+                  "value": -1.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "result"
+        },
+        {
+          "statement": "return",
+          "value": "result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": 8000
+        },
+        {
+          "statement": "declare",
+          "name": "r1",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "test_enum_with_data",
+          "args": [],
+          "store_in": "r1"
+        },
+        {
+          "statement": "print",
+          "value": "r1"
+        },
+        {
+          "statement": "print",
+          "value": 9000
+        },
+        {
+          "statement": "declare",
+          "name": "r2",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "test_option_type",
+          "args": [],
+          "store_in": "r2"
+        },
+        {
+          "statement": "print",
+          "value": "r2"
+        },
+        {
+          "statement": "print",
+          "value": 99999
+        }
+      ]
+    }
+  ]
+}

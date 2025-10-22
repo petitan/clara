@@ -1,0 +1,198 @@
+{
+  "module": "measurement_analysis",
+  "imports": [
+    "wasi_snapshot_preview1::fd_write"
+  ],
+
+  "structs": [
+    {
+      "visibility": "public",
+      "struct": "Measurement",
+      "fields": [
+        {"name": "id", "type": "int32"},
+        {"name": "value", "type": "float64"}
+      ]
+    },
+    {
+      "visibility": "public",
+      "struct": "ResultStats",
+      "fields": [
+        {"name": "count", "type": "int32"},
+        {"name": "mean", "type": "float64"},
+        {"name": "variance", "type": "float64"}
+      ]
+    }
+  ],
+
+  "functions": [
+    {
+      "visibility": "private",
+      "name": "compute_mean",
+      "params": [{"name": "arr", "type": "array<float64>"}],
+      "returns": "float64",
+      "requires": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": [
+              {"call": {"function": "__array_length", "args": ["arr"]}},
+              0.0
+            ]
+          },
+          "message": "Array must be non-empty"
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["result", 0.0]
+          },
+          "message": "Mean cannot be negative for non-negative samples"
+        }
+      ],
+      "body": [
+        {"statement": "declare", "name": "n", "type": "float64",
+         "value": {"call": {"function": "__array_length", "args": ["arr"]}}},
+        {"statement": "declare", "name": "i", "type": "int32", "value": 0},
+        {"statement": "declare", "name": "sum", "type": "float64", "value": 0.0},
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "int32",
+          "start": 0,
+          "end": {"operation": "subtract", "operands": ["n", 0.0]},
+          "body": [
+            {"statement": "assign", "name": "sum",
+             "value": {
+               "operation": "add",
+               "operands": ["sum", {"call": {"function": "__array_get", "args": ["arr", "i"]}}]
+             }}
+          ]
+        },
+        {"statement": "return",
+         "value": {"operation": "divide", "operands": ["sum", "n"]}}
+      ]
+    },
+
+    {
+      "visibility": "private",
+      "name": "compute_variance",
+      "params": [
+        {"name": "arr", "type": "array<float64>"},
+        {"name": "mean", "type": "float64"}
+      ],
+      "returns": "float64",
+      "requires": [
+        {"condition": {"operation": "greater", "operands": [
+          {"call": {"function": "__array_length", "args": ["arr"]}}, 1.0]},
+         "message": "At least two samples required"}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater_equal", "operands": ["result", 0.0]},
+         "message": "Variance must be non-negative"}
+      ],
+      "body": [
+        {"statement": "declare", "name": "n", "type": "float64",
+         "value": {"call": {"function": "__array_length", "args": ["arr"]}}},
+        {"statement": "declare", "name": "i", "type": "int32", "value": 0},
+        {"statement": "declare", "name": "sum_sq", "type": "float64", "value": 0.0},
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "int32",
+          "start": 0,
+          "end": {"operation": "subtract", "operands": ["n", 0.0]},
+          "body": [
+            {"statement": "declare", "name": "d", "type": "float64",
+             "value": {"operation": "subtract",
+                       "operands": [{"call": {"function": "__array_get", "args": ["arr", "i"]}}, "mean"]}},
+            {"statement": "assign", "name": "sum_sq",
+             "value": {"operation": "add",
+                       "operands": ["sum_sq",
+                                    {"operation": "multiply", "operands": ["d", "d"]}]}}
+          ]
+        },
+        {"statement": "return",
+         "value": {"operation": "divide",
+                   "operands": ["sum_sq", {"operation": "subtract", "operands": ["n", 1.0]}]}}
+      ]
+    },
+
+    {
+      "visibility": "public",
+      "name": "analyze_measurements",
+      "params": [{"name": "data", "type": "array<Measurement>"}],
+      "returns": "ResultStats",
+      "requires": [
+        {"condition": {"operation": "greater",
+          "operands": [{"call": {"function": "__array_length", "args": ["data"]}}, 0.0]},
+         "message": "Measurement array must be non-empty"}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater_equal", "operands": ["result.mean", 0.0]},
+         "message": "Mean must be non-negative"}
+      ],
+      "body": [
+        {"statement": "declare", "name": "n", "type": "float64",
+         "value": {"call": {"function": "__array_length", "args": ["data"]}}},
+        {"statement": "declare", "name": "i", "type": "int32", "value": 0},
+        {"statement": "declare", "name": "values", "type": "array<float64>",
+         "value": {"array": []}},
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "int32",
+          "start": 0,
+          "end": {"operation": "subtract", "operands": ["n", 0.0]},
+          "body": [
+            {"statement": "call", "function": "__array_set",
+             "args": ["values", "i", {"field_access": {"object": {"expression": {"call": {"function": "__array_get", "args": ["data", "i"]}}}, "field": "value"}}]}
+          ]
+        },
+        {"statement": "declare", "name": "mean", "type": "float64",
+         "value": {"call": {"function": "compute_mean", "args": ["values"]}}},
+        {"statement": "declare", "name": "var", "type": "float64",
+         "value": {"call": {"function": "compute_variance", "args": ["values", "mean"]}}},
+        {"statement": "return",
+         "value": {"struct_literal": {
+           "struct_name": "ResultStats",
+           "fields": [
+             {"name": "count", "value": {"call": {"function": "__array_length", "args": ["data"]}}},
+             {"name": "mean", "value": "mean"},
+             {"name": "variance", "value": "var"}
+           ]
+         }}}
+      ]
+    },
+
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "body": [
+        {"statement": "print", "value": "=== Measurement Analysis CLI ==="},
+        {
+          "statement": "declare",
+          "name": "m",
+          "type": "array<Measurement>",
+          "value": {"array": [
+            {"struct_literal": {"struct_name": "Measurement", "fields": [
+              {"name": "id", "value": 1}, {"name": "value", "value": 1.0}]}},
+            {"struct_literal": {"struct_name": "Measurement", "fields": [
+              {"name": "id", "value": 2}, {"name": "value", "value": 2.0}]}},
+            {"struct_literal": {"struct_name": "Measurement", "fields": [
+              {"name": "id", "value": 3}, {"name": "value", "value": 4.0}]}}
+          ]}
+        },
+        {"statement": "declare", "name": "res", "type": "ResultStats",
+         "value": {"call": {"function": "analyze_measurements", "args": ["m"]}}},
+        {"statement": "print", "value": "Mean value:"},
+        {"statement": "print", "value": {"field_access": {"object": "res", "field": "mean"}}},
+        {"statement": "print", "value": "Variance:"},
+        {"statement": "print", "value": {"field_access": {"object": "res", "field": "variance"}}}
+      ]
+    }
+  ]
+}

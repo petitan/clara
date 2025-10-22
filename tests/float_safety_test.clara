@@ -1,0 +1,142 @@
+{
+  "module": "float_safety",
+  "imports": [],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_float_divide_by_zero",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "a",
+          "type": "float64",
+          "value": 10.0
+        },
+        {
+          "statement": "declare",
+          "name": "b",
+          "type": "float64",
+          "value": 0.0
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "float64",
+          "value": {
+            "operation": "divide",
+            "operands": ["a", "b"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_float_sqrt_negative",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "x",
+          "type": "float64",
+          "value": -1.0
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "__float_sqrt",
+          "args": ["x"],
+          "store_in": "result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_float_safe_operations",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["result", 0]
+          },
+          "message": "Result must be positive"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "a",
+          "type": "float64",
+          "value": 10.0
+        },
+        {
+          "statement": "declare",
+          "name": "b",
+          "type": "float64",
+          "value": 2.0
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "float64",
+          "value": {
+            "operation": "divide",
+            "operands": ["a", "b"]
+          }
+        },
+        {
+          "statement": "return",
+          "value": "result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": 1000
+        },
+        {
+          "statement": "declare",
+          "name": "r1",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "test_float_safe_operations",
+          "args": [],
+          "store_in": "r1"
+        },
+        {
+          "statement": "print",
+          "value": "r1"
+        },
+        {
+          "statement": "print",
+          "value": 9999
+        }
+      ]
+    }
+  ]
+}

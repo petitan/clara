@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>CLARA Visual Demo - Animated Patterns</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+      color: #00ff00;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.4;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .header {
+      text-align: center;
+      color: #00ffff;
+      text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+      margin-bottom: 20px;
+      font-size: 16px;
+    }
+    #output {
+      white-space: pre;
+      background: #000;
+      border: 3px solid #00ff00;
+      padding: 30px;
+      box-shadow: 0 0 30px rgba(0, 255, 0, 0.4);
+      border-radius: 10px;
+      animation: glow 2s ease-in-out infinite alternate;
+    }
+    @keyframes glow {
+      from {
+        box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+      }
+      to {
+        box-shadow: 0 0 40px rgba(0, 255, 0, 0.6);
+      }
+    }
+    .footer {
+      text-align: center;
+      color: #ffff00;
+      margin-top: 20px;
+      font-size: 12px;
+    }
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 20px;
+      gap: 10px;
+    }
+    .stat {
+      background: rgba(0, 255, 0, 0.1);
+      border: 1px solid #00ff00;
+      padding: 10px 20px;
+      border-radius: 5px;
+      text-align: center;
+      flex: 1;
+    }
+    .stat-value {
+      font-size: 24px;
+      font-weight: bold;
+      color: #00ffff;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      🎨 CLARA VISUAL DEMO - 100% Pure JSON → WebAssembly 🚀
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-value" id="wasm-size">0 KB</div>
+        <div class="stat-label">WASM Size</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="load-time">0 ms</div>
+        <div class="stat-label">Load Time</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="exec-time">0 ms</div>
+        <div class="stat-label">Execution</div>
+      </div>
+    </div>
+
+    <div id="output"></div>
+
+    <div class="footer">
+      ⚡ Powered by CLARA compiler | WASI fd_write polyfill | WebAssembly runtime ⚡
+    </div>
+  </div>
+
+  <script>
+    const startTime = performance.now();
+    const output = document.getElementById('output');
+
+    // WASI fd_write polyfill
+    const wasiImports = {
+      wasi_snapshot_preview1: {
+        fd_write: (fd, iov, iovcnt, pwritten) => {
+          if (fd !== 1) return -1;
+
+          const memory = wasmModule.exports.memory;
+          const view = new DataView(memory.buffer);
+          const decoder = new TextDecoder();
+
+          let written = 0;
+          for (let i = 0; i < iovcnt; i++) {
+            const ptr = view.getUint32(iov + i * 8, true);
+            const len = view.getUint32(iov + i * 8 + 4, true);
+            const bytes = new Uint8Array(memory.buffer, ptr, len);
+            const text = decoder.decode(bytes);
+            output.textContent += text;
+            written += len;
+          }
+
+          view.setUint32(pwritten, written, true);
+          return 0;
+        }
+      }
+    };
+
+    let wasmModule;
+
+    // Load and execute
+    fetch('visual_demo.wasm')
+      .then(response => {
+        const loadTime = performance.now() - startTime;
+        document.getElementById('load-time').textContent = loadTime.toFixed(1) + ' ms';
+
+        return response.arrayBuffer();
+      })
+      .then(bytes => {
+        document.getElementById('wasm-size').textContent = (bytes.byteLength / 1024).toFixed(1) + ' KB';
+        return WebAssembly.instantiate(bytes, wasiImports);
+      })
+      .then(result => {
+        wasmModule = result.instance;
+
+        const execStart = performance.now();
+        wasmModule.exports._start();
+        const execTime = performance.now() - execStart;
+
+        document.getElementById('exec-time').textContent = execTime.toFixed(1) + ' ms';
+      })
+      .catch(err => {
+        output.textContent = '❌ Error: ' + err;
+        console.error(err);
+      });
+  </script>
+</body>
+</html>

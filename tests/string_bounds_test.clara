@@ -1,0 +1,78 @@
+{
+  "module": "string_bounds",
+  "imports": [],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_string_charAt_valid",
+      "params": [],
+      "returns": "int32",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "str",
+          "type": "string",
+          "value": "hello"
+        },
+        {
+          "statement": "declare",
+          "name": "idx",
+          "type": "int32",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "ch",
+          "type": "int32"
+        },
+        {
+          "statement": "call",
+          "function": "__string_charAt",
+          "args": ["str", "idx"],
+          "store_in": "ch"
+        },
+        {
+          "statement": "return",
+          "value": "ch"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": 1000
+        },
+        {
+          "statement": "declare",
+          "name": "r1",
+          "type": "int32"
+        },
+        {
+          "statement": "call",
+          "function": "test_string_charAt_valid",
+          "args": [],
+          "store_in": "r1"
+        },
+        {
+          "statement": "print",
+          "value": "r1"
+        },
+        {
+          "statement": "print",
+          "value": 9999
+        }
+      ]
+    }
+  ]
+}

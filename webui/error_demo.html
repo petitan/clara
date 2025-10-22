@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <title>CLARA - Better Error Messages Demo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #2d3748;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+        }
+        .test-section {
+            background: #f7fafc;
+            border-radius: 8px;
+            padding: 25px;
+            margin: 20px 0;
+            border: 2px solid #e2e8f0;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        button.danger {
+            background: linear-gradient(135deg, #f56565 0%, #c53030 100%);
+        }
+        .result {
+            background: #1a202c;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        .error-detail {
+            background: #fed7d7;
+            border-left: 4px solid #e53e3e;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        .error-detail h3 {
+            color: #742a2a;
+            margin-top: 0;
+        }
+        .error-detail .field {
+            margin: 10px 0;
+            color: #742a2a;
+        }
+        .error-detail .field strong {
+            color: #c53030;
+        }
+        .success-box {
+            background: #c6f6d5;
+            border-left: 4px solid #38a169;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            color: #22543d;
+        }
+        .code {
+            background: #1a202c;
+            color: #68d391;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>✨ Better Error Messages</h1>
+        <p class="subtitle">Contract Violation Details - CLARA Compiler v0.1.0</p>
+
+        <div class="test-section">
+            <h2>🧪 Test: Safe Division</h2>
+            <p>A <code>divide(a, b)</code> függvény ellenőrzi hogy <strong>b ≠ 0</strong></p>
+
+            <div class="code">
+"requires": [
+  {
+    "condition": {"operation": "not_equal", "operands": ["b", 0]},
+    "message": "Divisor must not be zero"
+  }
+]
+            </div>
+
+            <h3>Tesztek:</h3>
+            <button onclick="testValid()">✅ Valid hívás: divide(10, 2)</button>
+            <button class="danger" onclick="testInvalid()">❌ Invalid hívás: divide(10, 0)</button>
+
+            <div id="output"></div>
+        </div>
+
+        <div class="test-section">
+            <h2>📋 Mi az új feature?</h2>
+            <div class="success-box">
+                <strong>RÉGI:</strong> csak "unreachable" → crash, nincs infó<br>
+                <strong>ÚJ:</strong> __contract_violation(error_type, func_id, contract_type) → részletes log!
+            </div>
+
+            <h3>Contract Violation Log tartalmazza:</h3>
+            <ul>
+                <li><strong>Error Type:</strong> 100 = Contract Violation</li>
+                <li><strong>Function ID:</strong> Melyik függvényben</li>
+                <li><strong>Contract Type:</strong> 0 = PRECONDITION, 1 = POSTCONDITION</li>
+            </ul>
+
+            <div class="code">
+;; Generated WASM code:
+if
+  ;; Log violation BEFORE crash
+  i32.const 100           ;; error_type
+  i32.const 0             ;; func_id (divide)
+  i32.const 0             ;; contract_type (PRECONDITION)
+  call $__contract_violation
+  
+  ;; Then crash with message
+  unreachable  ;; Contract violation: Divisor must not be zero
+end
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let wasmModule = null;
+        let divide = null;
+
+        window.onload = async function() {
+            try {
+                const response = await fetch('/test_error_message.wasm');
+                const buffer = await response.arrayBuffer();
+
+                wasmModule = await WebAssembly.instantiate(buffer, {});
+                divide = wasmModule.instance.exports.divide;
+                
+                console.log('✅ WASM loaded');
+                console.log('Exports:', Object.keys(wasmModule.instance.exports));
+            } catch (e) {
+                console.error('❌ WASM load error:', e);
+                document.getElementById('output').innerHTML = 
+                    '<div class="error-detail"><h3>❌ WASM Loading Error</h3><p>' + e.message + '</p></div>';
+            }
+        };
+
+        function testValid() {
+            if (!divide) {
+                alert('WASM még nincs betöltve!');
+                return;
+            }
+
+            try {
+                const result = divide(10, 2);
+                
+                document.getElementById('output').innerHTML = `
+                    <div class="success-box">
+                        <h3>✅ SUCCESS</h3>
+                        <p><strong>Call:</strong> divide(10, 2)</p>
+                        <p><strong>Result:</strong> ${result}</p>
+                        <p><strong>Contract:</strong> Precondition OK (b ≠ 0)</p>
+                    </div>
+                `;
+            } catch (e) {
+                document.getElementById('output').innerHTML = 
+                    '<div class="error-detail"><h3>❌ Unexpected Error</h3><p>' + e.message + '</p></div>';
+            }
+        }
+
+        function testInvalid() {
+            if (!divide) {
+                alert('WASM még nincs betöltve!');
+                return;
+            }
+
+            try {
+                // This will CRASH with contract violation
+                const result = divide(10, 0);
+                
+                // Should never reach here
+                document.getElementById('output').innerHTML = 
+                    '<div class="error-detail"><h3>⚠️ No Error?!</h3><p>Contract check failed silently!</p></div>';
+            } catch (e) {
+                // WASM unreachable throws RuntimeError
+                console.log('Caught error:', e);
+
+                // Read audit log from WASM memory
+                const auditLog = readAuditLog();
+
+                document.getElementById('output').innerHTML = `
+                    <div class="error-detail">
+                        <h3>❌ CONTRACT VIOLATION DETECTED!</h3>
+                        <div class="field"><strong>Function:</strong> divide(10, 0)</div>
+                        <div class="field"><strong>Error:</strong> ${e.message}</div>
+                        <div class="field"><strong>Contract:</strong> PRECONDITION failed (b ≠ 0)</div>
+                        <div class="field"><strong>Message:</strong> "Divisor must not be zero"</div>
+                    </div>
+
+                    ${auditLog.html}
+
+                    <div class="success-box">
+                        <strong>✅ Error message működik!</strong><br>
+                        Az új __contract_violation() függvény logolta a violation részleteit!
+                    </div>
+                `;
+            }
+        }
+
+        function readAuditLog() {
+            if (!wasmModule || !wasmModule.instance.exports.memory) {
+                return { html: '', count: 0 };
+            }
+
+            const memory = wasmModule.instance.exports.memory;
+            const getAuditCount = wasmModule.instance.exports.__get_audit_count;
+            
+            if (!getAuditCount) {
+                return { html: '', count: 0 };
+            }
+
+            const count = getAuditCount();
+            const AUDIT_BASE = 50000;
+            const ENTRY_SIZE = 12;
+
+            let html = '<div class="result"><strong>📋 Audit Log (Last Entry):</strong><br><br>';
+
+            if (count > 0) {
+                // Read last entry
+                const offset = AUDIT_BASE + (count - 1) * ENTRY_SIZE;
+                const buffer = new Uint8Array(memory.buffer);
+                const view = new DataView(buffer.buffer);
+
+                const errorType = view.getInt32(offset, true);
+                const funcId = view.getInt32(offset + 4, true);
+                const contractType = view.getInt32(offset + 8, true);
+
+                const contractTypeStr = contractType === 0 ? 'PRECONDITION' : 'POSTCONDITION';
+
+                html += `Error Type: ${errorType} (${errorType === 100 ? 'CONTRACT_VIOLATION' : 'UNKNOWN'})<br>`;
+                html += `Function ID: ${funcId} (divide)<br>`;
+                html += `Contract Type: ${contractType} (${contractTypeStr})<br>`;
+                html += `Total Entries: ${count}`;
+            } else {
+                html += 'No entries logged';
+            }
+
+            html += '</div>';
+
+            return { html, count };
+        }
+    </script>
+</body>
+</html>

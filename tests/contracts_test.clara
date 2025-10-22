@@ -1,0 +1,154 @@
+{
+  "module": "Test.Contracts",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "safe_divide",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {
+          "condition": {
+            "operation": "not_equal",
+            "operands": ["b", 0]
+          },
+          "message": "Divisor cannot be zero"
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": [
+              {"operation": "multiply", "operands": ["result", "b"]},
+              "a"
+            ]
+          },
+          "message": "Result must satisfy: result * b == a"
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {"operation": "divide", "operands": ["a", "b"]}
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "factorial",
+      "params": [
+        {"name": "n", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["n", 0]
+          },
+          "message": "n must be non-negative"
+        },
+        {
+          "condition": {
+            "operation": "less_equal",
+            "operands": ["n", 20]
+          },
+          "message": "n must be <= 20 to avoid overflow"
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["result", 0]
+          },
+          "message": "Factorial result must be positive"
+        },
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["result", "n"]
+          },
+          "message": "Factorial of n is at least n for non-negative n"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "number",
+          "value": 1
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "number",
+          "start": 1,
+          "end": {"operation": "add", "operands": ["n", 1]},
+          "body": [
+            {
+              "statement": "assign",
+              "name": "result",
+              "value": {"operation": "multiply", "operands": ["result", "i"]}
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "absolute",
+      "params": [
+        {"name": "x", "type": "number"}
+      ],
+      "returns": "number",
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["result", 0]
+          },
+          "message": "Absolute value must be non-negative"
+        },
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["result", "x"]
+          },
+          "message": "Absolute value is at least x (abs(x) >= x for all x)"
+        }
+      ],
+      "body": [
+        {
+          "statement": "if",
+          "condition": {
+            "operation": "less",
+            "operands": ["x", 0]
+          },
+          "then": [
+            {
+              "statement": "return",
+              "value": {"operation": "multiply", "operands": ["x", -1]}
+            }
+          ],
+          "else": [
+            {
+              "statement": "return",
+              "value": "x"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

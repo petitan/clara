@@ -1,0 +1,85 @@
+{
+  "module": "Test.While",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "sum_to_n",
+      "params": [
+        {"name": "n", "type": "number"}
+      ],
+      "returns": "number",
+      "ensures": [
+        {
+          "condition": {
+            "operation": "and",
+            "operands": [
+              {
+                "operation": "greater_equal",
+                "operands": ["result", 0]
+              },
+              {
+                "operation": "or",
+                "operands": [
+                  {
+                    "operation": "less_equal",
+                    "operands": ["n", 0]
+                  },
+                  {
+                    "operation": "greater_equal",
+                    "operands": ["result", "n"]
+                  }
+                ]
+              }
+            ]
+          },
+          "message": "Result must be non-negative and >= n when n > 0"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "i",
+          "type": "number",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "sum",
+          "type": "number",
+          "value": 0
+        },
+        {
+          "statement": "while",
+          "condition": {
+            "operation": "less",
+            "operands": ["i", "n"]
+          },
+          "body": [
+            {
+              "statement": "assign",
+              "name": "sum",
+              "value": {
+                "operation": "add",
+                "operands": ["sum", "i"]
+              }
+            },
+            {
+              "statement": "assign",
+              "name": "i",
+              "value": {
+                "operation": "add",
+                "operands": ["i", 1]
+              }
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "sum"
+        }
+      ]
+    }
+  ]
+}

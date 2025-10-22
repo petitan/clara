@@ -62,6 +62,7 @@
 pub mod analyzer;
 pub mod ast;
 pub mod audit;
+pub mod audit_reader;
 pub mod codegen;
 pub mod logger;
 pub mod parser;

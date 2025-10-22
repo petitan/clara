@@ -1,0 +1,77 @@
+{
+  "module": "weak_contracts",
+  "imports": [],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "weak_postcondition",
+      "params": [],
+      "returns": "int32",
+      "requires": [{"condition": true}],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["result", 0]
+          },
+          "message": "Result must be non-negative"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "answer",
+          "type": "int32",
+          "value": 42
+        },
+        {
+          "statement": "return",
+          "value": "answer"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "strong_postcondition",
+      "params": [
+        {"name": "x", "type": "int32"}
+      ],
+      "returns": "int32",
+      "requires": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["x", 0]
+          },
+          "message": "x must be positive"
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["result", "x"]
+          },
+          "message": "Result must be greater than input"
+        }
+      ],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "one",
+          "type": "int32",
+          "value": 1
+        },
+        {
+          "statement": "return",
+          "value": {
+            "operation": "add",
+            "operands": ["x", "one"]
+          }
+        }
+      ]
+    }
+  ]
+}

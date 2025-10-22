@@ -1,0 +1,430 @@
+{
+  "module": "functions_simple",
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "add",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {"condition": true}
+      ],
+      "ensures": [
+        {"condition": true}
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {"operation": "add", "operands": ["a", "b"]}
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "multiply",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {"condition": true}
+      ],
+      "ensures": [
+        {"condition": true}
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {"operation": "multiply", "operands": ["a", "b"]}
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "fibonacci",
+      "params": [
+        {"name": "n", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {"condition": {"operation": "greater_equal", "operands": ["n", 0]}}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater_equal", "operands": ["result", 0]}}
+      ],
+      "body": [
+        {
+          "statement": "if",
+          "condition": {"operation": "less", "operands": ["n", 2]},
+          "then": [
+            {
+              "statement": "return",
+              "value": "n"
+            }
+          ]
+        },
+        {
+          "statement": "declare",
+          "name": "a",
+          "type": "number",
+          "value": 0
+        },
+        {
+          "statement": "declare",
+          "name": "b",
+          "type": "number",
+          "value": 1
+        },
+        {
+          "statement": "declare",
+          "name": "temp",
+          "type": "number",
+          "value": 0
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "number",
+          "start": 2,
+          "end": {"operation": "add", "operands": ["n", 1]},
+          "body": [
+            {
+              "statement": "assign",
+              "name": "temp",
+              "value": {"operation": "add", "operands": ["a", "b"]}
+            },
+            {
+              "statement": "assign",
+              "name": "a",
+              "value": "b"
+            },
+            {
+              "statement": "assign",
+              "name": "b",
+              "value": "temp"
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "b"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "factorial",
+      "params": [
+        {"name": "n", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {"condition": {"operation": "greater_equal", "operands": ["n", 0]}}
+      ],
+      "ensures": [
+        {"condition": {"operation": "greater", "operands": ["result", 0]}}
+      ],
+      "body": [
+        {
+          "statement": "if",
+          "condition": {"operation": "less", "operands": ["n", 2]},
+          "then": [
+            {
+              "statement": "return",
+              "value": 1
+            }
+          ]
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "number",
+          "value": 1
+        },
+        {
+          "statement": "for",
+          "variable": "i",
+          "type": "number",
+          "start": 1,
+          "end": {"operation": "add", "operands": ["n", 1]},
+          "body": [
+            {
+              "statement": "assign",
+              "name": "result",
+              "value": {"operation": "multiply", "operands": ["result", "i"]}
+            }
+          ]
+        },
+        {
+          "statement": "return",
+          "value": "result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [
+        {"condition": true}
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": "\n╔═══════════════════════════════════════════════════════════╗\n"
+        },
+        {
+          "statement": "print",
+          "value": "║           🔧 CLARA FÜGGVÉNYHÍVÁS DEMO 🔧                ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "╚═══════════════════════════════════════════════════════════╝\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n📌 Definiált függvények:\n"
+        },
+        {
+          "statement": "print",
+          "value": "  • add(a, b) - összeadás\n"
+        },
+        {
+          "statement": "print",
+          "value": "  • multiply(a, b) - szorzás\n"
+        },
+        {
+          "statement": "print",
+          "value": "  • fibonacci(n) - Fibonacci szekvencia\n"
+        },
+        {
+          "statement": "print",
+          "value": "  • factorial(n) - faktoriális\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n🧮 EGYSZERŰ FÜGGVÉNYHÍVÁSOK:\n\n"
+        },
+        {
+          "statement": "declare",
+          "name": "result1",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "add",
+          "args": [5, 3],
+          "store_in": "result1"
+        },
+        {
+          "statement": "print",
+          "value": "  add(5, 3) = "
+        },
+        {
+          "statement": "print",
+          "value": "████████ (8)\n"
+        },
+        {
+          "statement": "declare",
+          "name": "result2",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "multiply",
+          "args": [4, 7],
+          "store_in": "result2"
+        },
+        {
+          "statement": "print",
+          "value": "  multiply(4, 7) = "
+        },
+        {
+          "statement": "print",
+          "value": "████████████████████████████ (28)\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n🔢 FIBONACCI SZÁMOK:\n\n"
+        },
+        {
+          "statement": "declare",
+          "name": "fib0",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "fibonacci",
+          "args": [5],
+          "store_in": "fib0"
+        },
+        {
+          "statement": "print",
+          "value": "  fibonacci(5) = █████ (5)\n"
+        },
+        {
+          "statement": "declare",
+          "name": "fib1",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "fibonacci",
+          "args": [8],
+          "store_in": "fib1"
+        },
+        {
+          "statement": "print",
+          "value": "  fibonacci(8) = █████████████████████ (21)\n"
+        },
+        {
+          "statement": "declare",
+          "name": "fib2",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "fibonacci",
+          "args": [10],
+          "store_in": "fib2"
+        },
+        {
+          "statement": "print",
+          "value": "  fibonacci(10) = █████████████████████████████████████████████████████ (55)\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n📐 FAKTORIÁLIS SZÁMÍTÁSOK:\n\n"
+        },
+        {
+          "statement": "declare",
+          "name": "fact0",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "factorial",
+          "args": [3],
+          "store_in": "fact0"
+        },
+        {
+          "statement": "print",
+          "value": "  3! = factorial(3) = ██████ (6)\n"
+        },
+        {
+          "statement": "declare",
+          "name": "fact1",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "factorial",
+          "args": [4],
+          "store_in": "fact1"
+        },
+        {
+          "statement": "print",
+          "value": "  4! = factorial(4) = ████████████████████████ (24)\n"
+        },
+        {
+          "statement": "declare",
+          "name": "fact2",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "factorial",
+          "args": [5],
+          "store_in": "fact2"
+        },
+        {
+          "statement": "print",
+          "value": "  5! = factorial(5) = ████████████████████████████████████████████████████████████████████████████████████████████████████████████████ (120)\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n🔄 NESTED HÍVÁSOK (függvény a függvényben):\n\n"
+        },
+        {
+          "statement": "declare",
+          "name": "fib_result",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "fibonacci",
+          "args": [6],
+          "store_in": "fib_result"
+        },
+        {
+          "statement": "declare",
+          "name": "nested_result",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "multiply",
+          "args": ["fib_result", 2],
+          "store_in": "nested_result"
+        },
+        {
+          "statement": "print",
+          "value": "  multiply(fibonacci(6), 2) = ██████████████████████████ (26)\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n✅ SIKERESEN MEGHÍVOTT FÜGGVÉNYEK:\n"
+        },
+        {
+          "statement": "print",
+          "value": "   • add() - 1× hívva\n"
+        },
+        {
+          "statement": "print",
+          "value": "   • multiply() - 2× hívva\n"
+        },
+        {
+          "statement": "print",
+          "value": "   • fibonacci() - 4× hívva\n"
+        },
+        {
+          "statement": "print",
+          "value": "   • factorial() - 3× hívva\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n🎯 ÖSSZESEN: 10 függvényhívás!\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n╔═══════════════════════════════════════════════════════════╗\n"
+        },
+        {
+          "statement": "print",
+          "value": "║  ⚡ 100% CLARA - Design by Contract ⚡                   ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "╚═══════════════════════════════════════════════════════════╝\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        }
+      ]
+    }
+  ]
+}

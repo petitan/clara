@@ -1,0 +1,186 @@
+{
+  "module": "struct_test",
+  "imports": [],
+  "structs": [
+    {
+      "visibility": "public",
+      "struct": "Point",
+      "fields": [
+        {"name": "x", "type": "float64"},
+        {"name": "y", "type": "float64"}
+      ]
+    },
+    {
+      "visibility": "public",
+      "struct": "Rectangle",
+      "fields": [
+        {"name": "width", "type": "float64"},
+        {"name": "height", "type": "float64"}
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_struct_creation",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "p",
+          "type": "Point",
+          "value": {
+            "struct_name": "Point",
+            "fields": [
+              {"name": "x", "value": 3.0},
+              {"name": "y", "value": 4.0}
+            ]
+          }
+        },
+        {
+          "statement": "print",
+          "value": {
+            "object": "p",
+            "field": "x"
+          }
+        },
+        {
+          "statement": "print",
+          "value": {
+            "object": "p",
+            "field": "y"
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_struct_assign",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "rect",
+          "type": "Rectangle",
+          "value": {
+            "struct_name": "Rectangle",
+            "fields": [
+              {"name": "width", "value": 10.0},
+              {"name": "height", "value": 20.0}
+            ]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "w",
+          "type": "float64",
+          "value": {
+            "object": "rect",
+            "field": "width"
+          }
+        },
+        {
+          "statement": "print",
+          "value": "w"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_struct_area",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "rect",
+          "type": "Rectangle",
+          "value": {
+            "struct_name": "Rectangle",
+            "fields": [
+              {"name": "width", "value": 5.0},
+              {"name": "height", "value": 10.0}
+            ]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "area",
+          "type": "float64",
+          "value": {
+            "operation": "multiply",
+            "operands": [
+              {
+                "object": "rect",
+                "field": "width"
+              },
+              {
+                "object": "rect",
+                "field": "height"
+              }
+            ]
+          }
+        },
+        {
+          "statement": "return",
+          "value": "area"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": 1000
+        },
+        {
+          "statement": "call",
+          "function": "test_struct_creation",
+          "args": []
+        },
+        {
+          "statement": "print",
+          "value": 2000
+        },
+        {
+          "statement": "call",
+          "function": "test_struct_assign",
+          "args": []
+        },
+        {
+          "statement": "print",
+          "value": 3000
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "test_struct_area",
+          "args": [],
+          "store_in": "result"
+        },
+        {
+          "statement": "print",
+          "value": "result"
+        }
+      ]
+    }
+  ]
+}

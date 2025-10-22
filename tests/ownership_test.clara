@@ -1,0 +1,249 @@
+{
+  "module": "ownership_test",
+  "imports": [],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_use_after_move",
+      "params": [],
+      "returns": "void",
+      "requires": [],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "arr",
+          "type": "array<int32>",
+          "value": {"array": [1, 2, 3]}
+        },
+        {
+          "statement": "declare",
+          "name": "arr2",
+          "type": "array<int32>",
+          "value": {"move": "arr"}
+        },
+        {
+          "statement": "print",
+          "value": "arr"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_double_move",
+      "params": [],
+      "returns": "void",
+      "requires": [],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "arr",
+          "type": "array<int32>",
+          "value": {"array": [1, 2, 3]}
+        },
+        {
+          "statement": "declare",
+          "name": "arr2",
+          "type": "array<int32>",
+          "value": {"move": "arr"}
+        },
+        {
+          "statement": "declare",
+          "name": "arr3",
+          "type": "array<int32>",
+          "value": {"move": "arr"}
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_multiple_immutable_borrows_ok",
+      "params": [],
+      "returns": "void",
+      "requires": [],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "arr",
+          "type": "array<int32>",
+          "value": {"array": [1, 2, 3]}
+        },
+        {
+          "statement": "declare",
+          "name": "ref1",
+          "type": "&array<int32>",
+          "value": {"borrow": {"variable": "arr", "mutable": false}}
+        },
+        {
+          "statement": "declare",
+          "name": "ref2",
+          "type": "&array<int32>",
+          "value": {"borrow": {"variable": "arr", "mutable": false}}
+        },
+        {
+          "statement": "print",
+          "value": {"call": "__array_length", "args": ["ref1"]}
+        },
+        {
+          "statement": "print",
+          "value": {"call": "__array_length", "args": ["ref2"]}
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_mutable_immutable_conflict",
+      "params": [],
+      "returns": "void",
+      "requires": [],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "arr",
+          "type": "array<int32>",
+          "value": {"array": [1, 2, 3]}
+        },
+        {
+          "statement": "declare",
+          "name": "ref_mut",
+          "type": "&mut array<int32>",
+          "value": {"borrow": {"variable": "arr", "mutable": true}}
+        },
+        {
+          "statement": "declare",
+          "name": "ref_immut",
+          "type": "&array<int32>",
+          "value": {"borrow": {"variable": "arr", "mutable": false}}
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_multiple_mutable_borrows_conflict",
+      "params": [],
+      "returns": "void",
+      "requires": [],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "arr",
+          "type": "array<int32>",
+          "value": {"array": [1, 2, 3]}
+        },
+        {
+          "statement": "declare",
+          "name": "ref1",
+          "type": "&mut array<int32>",
+          "value": {"borrow": {"variable": "arr", "mutable": true}}
+        },
+        {
+          "statement": "declare",
+          "name": "ref2",
+          "type": "&mut array<int32>",
+          "value": {"borrow": {"variable": "arr", "mutable": true}}
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_borrow_after_move",
+      "params": [],
+      "returns": "void",
+      "requires": [],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "arr",
+          "type": "array<int32>",
+          "value": {"array": [1, 2, 3]}
+        },
+        {
+          "statement": "declare",
+          "name": "arr2",
+          "type": "array<int32>",
+          "value": {"move": "arr"}
+        },
+        {
+          "statement": "declare",
+          "name": "ref",
+          "type": "&array<int32>",
+          "value": {"borrow": {"variable": "arr", "mutable": false}}
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_move_while_borrowed",
+      "params": [],
+      "returns": "void",
+      "requires": [],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "arr",
+          "type": "array<int32>",
+          "value": {"array": [1, 2, 3]}
+        },
+        {
+          "statement": "declare",
+          "name": "ref",
+          "type": "&array<int32>",
+          "value": {"borrow": {"variable": "arr", "mutable": false}}
+        },
+        {
+          "statement": "declare",
+          "name": "arr2",
+          "type": "array<int32>",
+          "value": {"move": "arr"}
+        },
+        {
+          "statement": "print",
+          "value": {"call": "__array_length", "args": ["ref"]}
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_implicit_move_in_assignment",
+      "params": [],
+      "returns": "void",
+      "requires": [],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "arr",
+          "type": "array<int32>",
+          "value": {"array": [1, 2, 3]}
+        },
+        {
+          "statement": "declare",
+          "name": "arr2",
+          "type": "array<int32>",
+          "value": "arr"
+        },
+        {
+          "statement": "print",
+          "value": "arr"
+        }
+      ]
+    },
+    {
+      "visibility": "private",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [],
+      "ensures": [],
+      "body": []
+    }
+  ]
+}

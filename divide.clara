@@ -1,0 +1,120 @@
+{
+  "module": "Math.Divide",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "divide",
+      "params": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        }
+      ],
+      "returns": "number",
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "divide",
+            "operands": ["a", "b"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "add",
+      "params": [
+        {
+          "name": "x",
+          "type": "number"
+        },
+        {
+          "name": "y",
+          "type": "number"
+        }
+      ],
+      "returns": "number",
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "add",
+            "operands": ["x", "y"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "multiply",
+      "params": [
+        {
+          "name": "a",
+          "type": "number"
+        },
+        {
+          "name": "b",
+          "type": "number"
+        }
+      ],
+      "returns": "number",
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "multiply",
+            "operands": ["a", "b"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "calculate",
+      "params": [
+        {
+          "name": "x",
+          "type": "number"
+        },
+        {
+          "name": "y",
+          "type": "number"
+        }
+      ],
+      "returns": "number",
+      "body": [
+        {
+          "statement": "declare",
+          "name": "sum",
+          "type": "number",
+          "value": {
+            "statement": "call",
+            "function": "add",
+            "args": ["x", "y"]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "product",
+          "type": "number",
+          "value": {
+            "statement": "call",
+            "function": "multiply",
+            "args": ["sum", 2]
+          }
+        },
+        {
+          "statement": "return",
+          "value": "product"
+        }
+      ]
+    }
+  ]
+}

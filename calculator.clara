@@ -1,0 +1,95 @@
+{
+  "module": "App.Calculator",
+  "imports": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "square",
+      "params": [
+        {"name": "x", "type": "number"}
+      ],
+      "returns": "number",
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "multiply",
+            "operands": ["x", "x"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "average",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "body": [
+        {
+          "statement": "declare",
+          "name": "sum",
+          "type": "number",
+          "value": {
+            "operation": "add",
+            "operands": ["a", "b"]
+          }
+        },
+        {
+          "statement": "return",
+          "value": {
+            "operation": "divide",
+            "operands": ["sum", 2]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "pythagoras",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "body": [
+        {
+          "statement": "declare",
+          "name": "a_squared",
+          "type": "number",
+          "value": {
+            "statement": "call",
+            "function": "square",
+            "args": ["a"]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "b_squared",
+          "type": "number",
+          "value": {
+            "statement": "call",
+            "function": "square",
+            "args": ["b"]
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "sum",
+          "type": "number",
+          "value": {
+            "operation": "add",
+            "operands": ["a_squared", "b_squared"]
+          }
+        },
+        {
+          "statement": "return",
+          "value": "sum"
+        }
+      ]
+    }
+  ]
+}

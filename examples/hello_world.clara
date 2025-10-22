@@ -1,0 +1,28 @@
+{
+  "module": "hello_world",
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [
+        {"condition": true}
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": "Hello, World!\n"
+        },
+        {
+          "statement": "print",
+          "value": "Welcome to CLARA!\n"
+        },
+        {
+          "statement": "print",
+          "value": "Pure WebAssembly\n"
+        }
+      ]
+    }
+  ]
+}

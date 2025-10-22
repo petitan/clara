@@ -1,0 +1,182 @@
+{
+  "module": "int32_contracts",
+  "imports": [],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "safe_array_index",
+      "params": [
+        {"name": "index", "type": "int32"},
+        {"name": "length", "type": "int32"}
+      ],
+      "returns": "int32",
+      "requires": [
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["index", 0]
+          },
+          "message": "Index must be non-negative"
+        },
+        {
+          "condition": {
+            "operation": "less",
+            "operands": ["index", "length"]
+          },
+          "message": "Index must be less than length"
+        },
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["length", 0]
+          },
+          "message": "Length must be positive"
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["result", 0]
+          },
+          "message": "Result must be non-negative"
+        },
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": ["result", "index"]
+          },
+          "message": "Result must equal index"
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": "index"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "clamp",
+      "params": [
+        {"name": "value", "type": "int32"},
+        {"name": "min", "type": "int32"},
+        {"name": "max", "type": "int32"}
+      ],
+      "returns": "int32",
+      "requires": [
+        {
+          "condition": {
+            "operation": "less_equal",
+            "operands": ["min", "max"]
+          },
+          "message": "min must be <= max"
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater_equal",
+            "operands": ["result", "min"]
+          },
+          "message": "Result must be >= min"
+        },
+        {
+          "condition": {
+            "operation": "less_equal",
+            "operands": ["result", "max"]
+          },
+          "message": "Result must be <= max"
+        }
+      ],
+      "body": [
+        {
+          "statement": "if",
+          "condition": {
+            "operation": "less",
+            "operands": ["value", "min"]
+          },
+          "then": [
+            {
+              "statement": "return",
+              "value": "min"
+            }
+          ],
+          "else": []
+        },
+        {
+          "statement": "if",
+          "condition": {
+            "operation": "greater",
+            "operands": ["value", "max"]
+          },
+          "then": [
+            {
+              "statement": "return",
+              "value": "max"
+            }
+          ],
+          "else": []
+        },
+        {
+          "statement": "return",
+          "value": "value"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "test_multiple_preconditions",
+      "params": [
+        {"name": "a", "type": "int32"},
+        {"name": "b", "type": "int32"},
+        {"name": "c", "type": "int32"}
+      ],
+      "returns": "int32",
+      "requires": [
+        {
+          "condition": {
+            "operation": "not_equal",
+            "operands": ["a", 0]
+          },
+          "message": "a cannot be zero"
+        },
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["b", "a"]
+          },
+          "message": "b must be greater than a"
+        },
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["c", "b"]
+          },
+          "message": "c must be greater than b"
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "greater",
+            "operands": ["result", "a"]
+          },
+          "message": "Result must be greater than a"
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "add",
+            "operands": ["b", "c"]
+          }
+        }
+      ]
+    }
+  ]
+}

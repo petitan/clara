@@ -1,0 +1,135 @@
+{
+  "module": "enum_simple",
+  "imports": [],
+  "enums": [
+    {
+      "visibility": "public",
+      "enum": "Color",
+      "variants": [
+        {"name": "Red", "fields": []},
+        {"name": "Green", "fields": []},
+        {"name": "Blue", "fields": []}
+      ]
+    }
+  ],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_enum_simple",
+      "params": [],
+      "returns": "float64",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "declare",
+          "name": "c",
+          "type": "Color",
+          "value": {
+            "enum_name": "Color",
+            "variant": "Red",
+            "values": []
+          }
+        },
+        {
+          "statement": "declare",
+          "name": "result",
+          "type": "float64",
+          "value": 0.0
+        },
+        {
+          "statement": "match",
+          "scrutinee": "c",
+          "arms": [
+            {
+              "pattern": {
+                "enum_variant": {
+                  "enum_name": "Color",
+                  "variant": "Red",
+                  "bindings": []
+                }
+              },
+              "body": [
+                {
+                  "statement": "assign",
+                  "name": "result",
+                  "value": 1.0
+                }
+              ]
+            },
+            {
+              "pattern": {
+                "enum_variant": {
+                  "enum_name": "Color",
+                  "variant": "Green",
+                  "bindings": []
+                }
+              },
+              "body": [
+                {
+                  "statement": "assign",
+                  "name": "result",
+                  "value": 2.0
+                }
+              ]
+            },
+            {
+              "pattern": {
+                "enum_variant": {
+                  "enum_name": "Color",
+                  "variant": "Blue",
+                  "bindings": []
+                }
+              },
+              "body": [
+                {
+                  "statement": "assign",
+                  "name": "result",
+                  "value": 3.0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "result"
+        },
+        {
+          "statement": "return",
+          "value": "result"
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": 5000
+        },
+        {
+          "statement": "declare",
+          "name": "r",
+          "type": "float64"
+        },
+        {
+          "statement": "call",
+          "function": "test_enum_simple",
+          "args": [],
+          "store_in": "r"
+        },
+        {
+          "statement": "print",
+          "value": "r"
+        }
+      ]
+    }
+  ]
+}

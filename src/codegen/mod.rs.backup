@@ -1,0 +1,2798 @@
+//! WebAssembly code generation
+//!
+//! This module generates WebAssembly Text format (WAT) from typed CLARA AST.
+//! Code generation is organized into submodules:
+//!
+//! - [`runtime`] - Runtime function generation (arrays, strings, overflow detection)
+//! - [`types`] - Type conversions and utilities
+//! - [`wasi`] - WASI import generation
+//! - [`data`] - String pool and data section management
+//! - [`contracts`] - Contract checking code generation
+//! - [`expression`] - Expression code generation
+//! - [`statement`] - Statement code generation
+
+mod contracts;
+mod data;
+mod expression;
+mod runtime;
+mod statement;
+mod types;
+mod wasi;
+
+use crate::ast::*;
+use crate::logger::Logger;
+use crate::ContractMode;
+use anyhow::Result;
+use std::collections::HashMap;
+
+pub struct CodeGenerator<'a> {
+    logger: &'a mut Logger,
+    indent: usize,
+    local_index: HashMap<String, usize>,
+    local_types: HashMap<String, Type>, // variable name -> CLARA type
+    functions: HashMap<String, Type>, // function name -> return type
+    structs: HashMap<String, StructDef>, // struct name -> struct definition
+    enums: HashMap<String, EnumDef>, // enum name -> enum definition
+    loop_counter: usize,
+    loop_labels: Vec<String>,
+    contract_mode: ContractMode,
+    string_pool: HashMap<String, usize>, // string literal -> memory offset
+    string_data_offset: usize, // next free offset in data section (starts at 13000)
+    has_print_statement: bool, // whether module uses print statements
+    enable_audit: bool, // R7: enable audit trail logging
+    function_id_map: HashMap<String, i32>, // function name -> id for audit logging
+    match_temp_counter: usize, // counter for match scrutinee temporaries
+    array_lit_counter: usize, // counter for array literal temporaries
+    audit_hash: Option<String>, // R7: audit trail hash for custom section
+}
+
+impl<'a> CodeGenerator<'a> {
+    pub fn new(logger: &'a mut Logger, contract_mode: ContractMode, enable_audit: bool) -> Self {
+        Self {
+            logger,
+            indent: 0,
+            local_index: HashMap::new(),
+            local_types: HashMap::new(),
+            functions: HashMap::new(),
+            structs: HashMap::new(),
+            enums: HashMap::new(),
+            loop_counter: 0,
+            loop_labels: Vec::new(),
+            contract_mode,
+            string_pool: HashMap::new(),
+            string_data_offset: 13000, // Start after string pool (8192-12288)
+            has_print_statement: false,
+            enable_audit, // R7: audit trail logging
+            function_id_map: HashMap::new(),
+            match_temp_counter: 0,
+            array_lit_counter: 0,
+            audit_hash: None, // Set later if audit enabled
+        }
+    }
+
+    /// Set audit hash for WASM custom section export (R7)
+    ///
+    /// The hash will be embedded in the WASM binary as a custom section named "clara_audit".
+    /// This enables external verification of the compiled code against the source.
+    ///
+    /// # Arguments
+    ///
+    /// * `hash` - SHA256 hash (hex-encoded) of the module functions and contracts
+    pub fn set_audit_hash(&mut self, hash: String) {
+        self.audit_hash = Some(hash);
+    }
+
+    pub fn generate(&mut self, module: &TypedModule) -> Result<String> {
+        self.logger.start_phase("CODE GENERATION");
+
+        // First pass: collect all string literals
+        self.collect_strings(module);
+
+        // Collect struct definitions
+        for struct_def in &module.structs {
+            self.structs.insert(struct_def.name.clone(), struct_def.clone());
+        }
+
+        // Collect enum definitions
+        for enum_def in &module.enums {
+            self.enums.insert(enum_def.name.clone(), enum_def.clone());
+        }
+
+        // First pass: build function ID map for audit logging (R7)
+        for (id, func) in module.functions.iter().enumerate() {
+            self.function_id_map.insert(func.name.clone(), id as i32);
+        }
+
+        let mut wat = String::from("(module\n");
+        self.indent = 1;
+
+        // Generate WASI imports
+        let wasi_imports = self.generate_wasi_imports(module, self.has_print_statement)?;
+        if !wasi_imports.is_empty() {
+            wat.push_str(&wasi_imports);
+        }
+
+        // Add memory declaration for runtime
+        wat.push_str(&self.indent_str());
+        wat.push_str(";; Memory for arrays and strings\n");
+        wat.push_str(&self.indent_str());
+        wat.push_str("(memory (export \"memory\") 1)\n\n");
+
+        // Add string data section
+        if !self.string_pool.is_empty() {
+            wat.push_str(&self.indent_str());
+            wat.push_str(";; String Data Section\n");
+            wat.push_str(&self.generate_data_section()?);
+        }
+
+        // Add array runtime functions
+        wat.push_str(&self.indent_str());
+        wat.push_str(";; Array Runtime\n");
+        wat.push_str(&self.generate_array_runtime()?);
+
+        // Add string runtime functions
+        wat.push_str(&self.indent_str());
+        wat.push_str(";; String Runtime\n");
+        wat.push_str(&self.generate_string_runtime()?);
+
+        // Add integer overflow checking runtime
+        wat.push_str(&self.indent_str());
+        wat.push_str(";; Integer Overflow Detection Runtime\n");
+        wat.push_str(&self.generate_integer_overflow_runtime()?);
+
+        // Add float safety runtime
+        wat.push_str(&self.indent_str());
+        wat.push_str(";; Float Safety Runtime (NaN/Inf protection)\n");
+        wat.push_str(&self.generate_float_safety_runtime()?);
+
+        // Add UTF-8 validation runtime
+        wat.push_str(&self.indent_str());
+        wat.push_str(";; UTF-8 Validation Runtime\n");
+        wat.push_str(&self.generate_utf8_validation_runtime()?);
+
+        // Add WASI print runtime (only if print statements are present)
+        if self.has_print_statement {
+            wat.push_str(&self.indent_str());
+            wat.push_str(";; WASI Print Runtime\n");
+            wat.push_str(&self.generate_wasi_print_runtime()?);
+        }
+
+        // Add contract violation handler (always needed if contracts are enabled)
+        if self.contract_mode != ContractMode::Off {
+            wat.push_str(&self.indent_str());
+            wat.push_str(";; Contract violation handler\n");
+            wat.push_str(&self.generate_contract_violation_handler()?);
+        }
+
+        // Add audit runtime (R7: Audit Trail Integrity)
+        if self.enable_audit {
+            wat.push_str(&self.indent_str());
+            wat.push_str(";; R7: Audit Trail Runtime\n");
+            wat.push_str(&self.generate_audit_runtime()?);
+        }
+
+        // Collect function signatures (for Call statement return type checking)
+        for func in &module.functions {
+            self.functions.insert(func.name.clone(), func.returns.clone());
+        }
+
+        // Generate user functions
+        for func in &module.functions {
+            wat.push_str(&self.generate_function(func)?);
+        }
+
+        // R7: Add audit trail custom section
+        // This embeds the SHA256 hash of the code+contracts into the WASM binary
+        // as a custom section, enabling external verification tools to validate
+        // that the binary matches the source code.
+        if let Some(hash) = &self.audit_hash {
+            wat.push_str(&self.indent_str());
+            wat.push_str(";; R7: Audit Trail Integrity - Custom Section\n");
+            wat.push_str(&self.indent_str());
+            wat.push_str(";; Hash: SHA256(functions + contracts)\n");
+            wat.push_str(&self.indent_str());
+            wat.push_str(&format!("(@custom \"clara_audit\" \"{}\")\n", hash));
+        }
+
+        wat.push_str(")");
+
+        self.logger
+            .success(&format!("Generated {} functions", module.functions.len()));
+        self.logger.end_phase();
+
+        Ok(wat)
+    }
+
+    fn generate_array_runtime(&mut self) -> Result<String> {
+        // Embed secure array runtime with magic numbers and full validation
+        let runtime = r#"
+  ;; Global heap pointer
+  (global $heap_ptr (mut i32) (i32.const 4))
+
+  ;; SECURITY: Array constants
+  (global $ARRAY_MAGIC i32 (i32.const 0x41525241))     ;; "ARRA" signature
+  (global $MAX_ARRAY_LENGTH i32 (i32.const 8192))      ;; Max 8K elements
+  (global $MIN_VALID_PTR i32 (i32.const 4))            ;; Minimum valid pointer
+  (global $MAX_VALID_PTR i32 (i32.const 65536))        ;; Maximum valid pointer (64KB)
+
+  ;; Allocate array with security checks
+  ;; Layout: [magic: i32][length: i32][elem0: f64][elem1: f64]...
+  (func $__array_new (export "__array_new") (param $length i32) (result i32)
+    (local $ptr i32)
+    (local $size i32)
+
+    ;; SECURITY: Check for negative length
+    local.get $length
+    i32.const 0
+    i32.lt_s
+    if
+      unreachable  ;; ERROR: Negative array length
+    end
+
+    ;; SECURITY: Check for integer overflow
+    local.get $length
+    global.get $MAX_ARRAY_LENGTH
+    i32.gt_u
+    if
+      unreachable  ;; ERROR: Array length exceeds maximum
+    end
+
+    ;; Calculate size: 4 (magic) + 4 (length) + length * 8 (elements)
+    local.get $length
+    i32.const 8
+    i32.mul
+    i32.const 8
+    i32.add
+    local.set $size
+
+    ;; SECURITY: Check for size overflow
+    local.get $size
+    i32.const 0
+    i32.lt_s
+    if
+      unreachable  ;; ERROR: Size calculation overflow
+    end
+
+    ;; Get current heap pointer
+    global.get $heap_ptr
+    local.set $ptr
+
+    ;; Store magic signature
+    local.get $ptr
+    global.get $ARRAY_MAGIC
+    i32.store
+
+    ;; Store length at ptr + 4
+    local.get $ptr
+    i32.const 4
+    i32.add
+    local.get $length
+    i32.store
+
+    ;; Update heap pointer
+    global.get $heap_ptr
+    local.get $size
+    i32.add
+    global.set $heap_ptr
+
+    local.get $ptr
+  )
+
+  ;; Get array length with validation
+  (func $__array_length (export "__array_length") (param $ptr i32) (result i32)
+    (local $magic i32)
+
+    ;; SECURITY: Validate pointer range
+    local.get $ptr
+    global.get $MIN_VALID_PTR
+    i32.lt_u
+    if
+      unreachable  ;; ERROR: Invalid pointer (too low)
+    end
+
+    local.get $ptr
+    global.get $MAX_VALID_PTR
+    i32.ge_u
+    if
+      unreachable  ;; ERROR: Invalid pointer (too high)
+    end
+
+    ;; SECURITY: Check magic signature
+    local.get $ptr
+    i32.load
+    local.set $magic
+
+    local.get $magic
+    global.get $ARRAY_MAGIC
+    i32.ne
+    if
+      unreachable  ;; ERROR: Invalid array signature
+    end
+
+    ;; Return length from ptr + 4
+    local.get $ptr
+    i32.const 4
+    i32.add
+    i32.load
+  )
+
+  ;; Get array element with full validation
+  (func $__array_get (export "__array_get") (param $ptr i32) (param $index i32) (result f64)
+    (local $length i32)
+    (local $addr i32)
+    (local $magic i32)
+
+    ;; SECURITY: Validate pointer range
+    local.get $ptr
+    global.get $MIN_VALID_PTR
+    i32.lt_u
+    if
+      unreachable  ;; ERROR: Invalid pointer (too low)
+    end
+
+    local.get $ptr
+    global.get $MAX_VALID_PTR
+    i32.ge_u
+    if
+      unreachable  ;; ERROR: Invalid pointer (too high)
+    end
+
+    ;; SECURITY: Check pointer alignment
+    local.get $ptr
+    i32.const 3
+    i32.and
+    i32.const 0
+    i32.ne
+    if
+      unreachable  ;; ERROR: Misaligned pointer
+    end
+
+    ;; SECURITY: Check magic signature
+    local.get $ptr
+    i32.load
+    local.set $magic
+
+    local.get $magic
+    global.get $ARRAY_MAGIC
+    i32.ne
+    if
+      unreachable  ;; ERROR: Invalid array signature
+    end
+
+    ;; Load length from ptr + 4
+    local.get $ptr
+    i32.const 4
+    i32.add
+    i32.load
+    local.set $length
+
+    ;; SECURITY: Validate length
+    local.get $length
+    i32.const 0
+    i32.lt_s
+    if
+      unreachable  ;; ERROR: Corrupted array (negative length)
+    end
+
+    local.get $length
+    global.get $MAX_ARRAY_LENGTH
+    i32.gt_u
+    if
+      unreachable  ;; ERROR: Corrupted array (length too large)
+    end
+
+    ;; Bounds check
+    local.get $index
+    i32.const 0
+    i32.lt_s
+    if
+      unreachable  ;; Index out of bounds (negative)
+    end
+
+    local.get $index
+    local.get $length
+    i32.ge_s
+    if
+      unreachable  ;; Index out of bounds (>= length)
+    end
+
+    ;; Calculate element address: ptr + 8 + index * 8
+    local.get $ptr
+    i32.const 8
+    i32.add
+    local.get $index
+    i32.const 8
+    i32.mul
+    i32.add
+    local.set $addr
+
+    local.get $addr
+    f64.load
+  )
+
+  ;; Set array element with full validation
+  (func $__array_set (export "__array_set") (param $ptr i32) (param $index i32) (param $value f64)
+    (local $length i32)
+    (local $addr i32)
+    (local $magic i32)
+
+    ;; SECURITY: Validate pointer range
+    local.get $ptr
+    global.get $MIN_VALID_PTR
+    i32.lt_u
+    if
+      unreachable  ;; ERROR: Invalid pointer (too low)
+    end
+
+    local.get $ptr
+    global.get $MAX_VALID_PTR
+    i32.ge_u
+    if
+      unreachable  ;; ERROR: Invalid pointer (too high)
+    end
+
+    ;; SECURITY: Check pointer alignment
+    local.get $ptr
+    i32.const 3
+    i32.and
+    i32.const 0
+    i32.ne
+    if
+      unreachable  ;; ERROR: Misaligned pointer
+    end
+
+    ;; SECURITY: Check magic signature
+    local.get $ptr
+    i32.load
+    local.set $magic
+
+    local.get $magic
+    global.get $ARRAY_MAGIC
+    i32.ne
+    if
+      unreachable  ;; ERROR: Invalid array signature
+    end
+
+    ;; Load length from ptr + 4
+    local.get $ptr
+    i32.const 4
+    i32.add
+    i32.load
+    local.set $length
+
+    ;; SECURITY: Validate length
+    local.get $length
+    i32.const 0
+    i32.lt_s
+    if
+      unreachable  ;; ERROR: Corrupted array (negative length)
+    end
+
+    local.get $length
+    global.get $MAX_ARRAY_LENGTH
+    i32.gt_u
+    if
+      unreachable  ;; ERROR: Corrupted array (length too large)
+    end
+
+    ;; Bounds check
+    local.get $index
+    i32.const 0
+    i32.lt_s
+    if
+      unreachable  ;; Index out of bounds (negative)
+    end
+
+    local.get $index
+    local.get $length
+    i32.ge_s
+    if
+      unreachable  ;; Index out of bounds (>= length)
+    end
+
+    ;; Calculate element address: ptr + 8 + index * 8
+    local.get $ptr
+    i32.const 8
+    i32.add
+    local.get $index
+    i32.const 8
+    i32.mul
+    i32.add
+    local.set $addr
+
+    local.get $addr
+    local.get $value
+    f64.store
+  )
+"#;
+        Ok(runtime.to_string())
+    }
+
+    fn generate_string_runtime(&mut self) -> Result<String> {
+        // Use full string runtime only if there are string literals
+        // Otherwise use simplified version for backward compatibility
+        let runtime = if !self.string_pool.is_empty() {
+            // Full string runtime with interning, length, compare, concat
+            include_str!("../../runtime/string_runtime_embed.wat")
+        } else {
+            // Simplified string runtime for backward compatibility
+            r#"  (global $POOL_START i32 (i32.const 8192))
+  (global $pool_ptr (mut i32) (i32.const 8192))
+
+  (func $__string_length (export "__string_length") (param $ptr i32) (result i32)
+    local.get $ptr
+    i32.load
+  )
+"#
+        };
+        Ok(runtime.to_string())
+    }
+
+    fn generate_integer_overflow_runtime(&mut self) -> Result<String> {
+        // Embed integer overflow detection runtime
+        let runtime = include_str!("../../runtime/integer_overflow_runtime.wat");
+        Ok(runtime.to_string())
+    }
+
+    fn generate_float_safety_runtime(&mut self) -> Result<String> {
+        // Embed float safety runtime (NaN/Inf protection)
+        let runtime = include_str!("../../runtime/float_safety_runtime.wat");
+        Ok(runtime.to_string())
+    }
+
+    fn generate_utf8_validation_runtime(&mut self) -> Result<String> {
+        // Embed UTF-8 validation runtime
+        let runtime = include_str!("../../runtime/utf8_validation_runtime.wat");
+        Ok(runtime.to_string())
+    }
+
+    fn generate_wasi_print_runtime(&mut self) -> Result<String> {
+        // WASI print function using fd_write
+        let runtime = r#"
+  ;; WASI print helper: __wasi_print(string_ptr: i32)
+  ;; Prints a string to stdout using WASI fd_write
+  (func $__wasi_print (export "__wasi_print") (param $str_ptr i32)
+    (local $len i32)
+    (local $iov_ptr i32)
+    (local $written i32)
+
+    ;; Load string length (first 4 bytes)
+    local.get $str_ptr
+    i32.load
+    local.set $len
+
+    ;; iovec structure at memory offset 0:
+    ;; [0-3]: buffer pointer (str_ptr + 4)
+    ;; [4-7]: buffer length
+    i32.const 0
+    local.get $str_ptr
+    i32.const 4
+    i32.add
+    i32.store
+
+    i32.const 4
+    local.get $len
+    i32.store
+
+    ;; Call fd_write(stdout=1, iov_ptr=0, iov_count=1, written_ptr=8)
+    i32.const 1      ;; stdout
+    i32.const 0      ;; iovec array pointer
+    i32.const 1      ;; iovec count
+    i32.const 8      ;; written bytes pointer
+    call $fd_write
+    drop             ;; ignore return value
+  )
+
+  ;; WASI print number helper: __wasi_print_number(n: f64)
+  ;; Converts f64 to string and prints to stdout
+  (func $__wasi_print_number (export "__wasi_print_number") (param $n f64)
+    (local $int_part i64)
+    (local $frac_part f64)
+    (local $digit i32)
+    (local $ptr i32)
+    (local $len i32)
+    (local $is_negative i32)
+    (local $temp i64)
+    (local $digit_count i32)
+    (local $i i32)
+    (local $j i32)
+
+    ;; Buffer starts at offset 100 (temporary storage for number string)
+    i32.const 100
+    local.set $ptr
+
+    ;; Check if negative
+    local.get $n
+    f64.const 0
+    f64.lt
+    local.set $is_negative
+
+    ;; Get absolute value
+    local.get $n
+    f64.abs
+    local.set $n
+
+    ;; Get integer part
+    local.get $n
+    i64.trunc_f64_s
+    local.set $int_part
+
+    ;; Get fractional part
+    local.get $n
+    local.get $int_part
+    f64.convert_i64_s
+    f64.sub
+    local.set $frac_part
+
+    ;; Handle negative sign
+    local.get $is_negative
+    if
+      local.get $ptr
+      i32.const 45  ;; ASCII '-'
+      i32.store8
+      local.get $ptr
+      i32.const 1
+      i32.add
+      local.set $ptr
+      local.get $len
+      i32.const 1
+      i32.add
+      local.set $len
+    end
+
+    ;; Handle integer part (convert to string)
+    ;; Special case: if int_part is 0
+    local.get $int_part
+    i64.const 0
+    i64.eq
+    if
+      local.get $ptr
+      i32.const 48  ;; ASCII '0'
+      i32.store8
+      local.get $ptr
+      i32.const 1
+      i32.add
+      local.set $ptr
+      local.get $len
+      i32.const 1
+      i32.add
+      local.set $len
+    else
+      ;; Convert integer part to string (into temp buffer at offset 200, reversed)
+      local.get $int_part
+      local.set $temp
+      i32.const 0
+      local.set $digit_count
+      (block $done
+        (loop $digit_loop
+          local.get $temp
+          i64.const 0
+          i64.eq
+          br_if $done
+
+          ;; Get last digit
+          local.get $temp
+          i64.const 10
+          i64.rem_u
+          i32.wrap_i64
+          local.set $digit
+
+          ;; Store digit in temp buffer (offset 200 + digit_count)
+          i32.const 200
+          local.get $digit_count
+          i32.add
+          local.get $digit
+          i32.const 48  ;; ASCII '0'
+          i32.add
+          i32.store8
+
+          ;; Increment digit count
+          local.get $digit_count
+          i32.const 1
+          i32.add
+          local.set $digit_count
+
+          ;; Divide by 10
+          local.get $temp
+          i64.const 10
+          i64.div_u
+          local.set $temp
+
+          br $digit_loop
+        )
+      )
+
+      ;; Now copy digits in reverse order (correct order) to main buffer
+      i32.const 0
+      local.set $i
+      (block $copy_done
+        (loop $copy_loop
+          local.get $i
+          local.get $digit_count
+          i32.ge_u
+          br_if $copy_done
+
+          ;; Copy digit from temp buffer (reversed)
+          local.get $ptr
+          i32.const 200
+          local.get $digit_count
+          i32.add
+          local.get $i
+          i32.sub
+          i32.const 1
+          i32.sub
+          i32.load8_u
+          i32.store8
+
+          ;; Move pointer
+          local.get $ptr
+          i32.const 1
+          i32.add
+          local.set $ptr
+
+          ;; Increment i
+          local.get $i
+          i32.const 1
+          i32.add
+          local.set $i
+
+          br $copy_loop
+        )
+      )
+
+      ;; Update length
+      local.get $len
+      local.get $digit_count
+      i32.add
+      local.set $len
+    end
+
+    ;; Setup iovec for WASI fd_write
+    i32.const 0      ;; iovec[0].buf_ptr
+    i32.const 100    ;; buffer start
+    i32.store
+
+    i32.const 4      ;; iovec[0].buf_len
+    local.get $len
+    i32.store
+
+    ;; Call fd_write(stdout=1, iov_ptr=0, iov_count=1, written_ptr=8)
+    i32.const 1      ;; stdout
+    i32.const 0      ;; iovec array pointer
+    i32.const 1      ;; iovec count
+    i32.const 8      ;; written bytes pointer
+    call $fd_write
+    drop             ;; ignore return value
+  )
+"#;
+        Ok(runtime.to_string())
+    }
+
+    fn generate_contract_violation_handler(&mut self) -> Result<String> {
+        if self.enable_audit {
+            // Audit mode: contract violation handler with logging
+            let runtime = r#"
+  ;; Contract violation handler with audit logging
+  (func $__contract_violation (export "__contract_violation")
+    (param $error_type i32) (param $func_id i32) (param $contract_type i32)
+    (local $offset i32)
+    (local $count i32)
+
+    ;; Get current count
+    global.get $audit_count
+    local.set $count
+
+    ;; Check if buffer is full
+    local.get $count
+    i32.const 83
+    i32.ge_u
+    if
+      return  ;; Buffer full, skip logging
+    end
+
+    ;; Calculate offset
+    global.get $AUDIT_BASE
+    local.get $count
+    i32.const 12
+    i32.mul
+    i32.add
+    local.set $offset
+
+    ;; Store error_type (100 = contract violation)
+    local.get $offset
+    local.get $error_type
+    i32.store
+
+    ;; Store func_id
+    local.get $offset
+    i32.const 4
+    i32.add
+    local.get $func_id
+    i32.store
+
+    ;; Store contract_type (0=precond, 1=postcond)
+    local.get $offset
+    i32.const 8
+    i32.add
+    local.get $contract_type
+    i32.store
+
+    ;; Increment count
+    local.get $count
+    i32.const 1
+    i32.add
+    global.set $audit_count
+  )
+"#;
+            Ok(runtime.to_string())
+        } else {
+            // Non-audit mode: simple no-op handler
+            let runtime = r#"
+  ;; Contract violation handler (no-op in non-audit mode)
+  (func $__contract_violation (export "__contract_violation")
+    (param $error_type i32) (param $func_id i32) (param $contract_type i32)
+    ;; No-op - actual crash happens via unreachable instruction after this call
+    nop
+  )
+"#;
+            Ok(runtime.to_string())
+        }
+    }
+
+    fn generate_audit_runtime(&mut self) -> Result<String> {
+        // R7: Audit Trail Integrity Runtime
+        // Memory layout: [50000-51000] = 1000 bytes audit buffer
+        // Entry format: type:i32 (4), func_id:i32 (4), status:i32 (4) = 12 bytes/entry
+        let runtime = r#"
+  ;; R7: Audit constants
+  (global $AUDIT_BASE i32 (i32.const 50000))
+  (global $AUDIT_ENTRY_SIZE i32 (i32.const 12))
+  (global $audit_count (mut i32) (i32.const 0))
+
+  ;; Audit entry types
+  (global $AUDIT_TYPE_PRECOND i32 (i32.const 2))
+  (global $AUDIT_TYPE_POSTCOND i32 (i32.const 3))
+
+  ;; Audit status codes
+  (global $AUDIT_STATUS_OK i32 (i32.const 0))
+  (global $AUDIT_STATUS_FAIL i32 (i32.const 1))
+
+  ;; Log audit entry: __audit_log(type: i32, func_id: i32, status: i32)
+  (func $__audit_log (export "__audit_log")
+    (param $type i32) (param $func_id i32) (param $status i32)
+    (local $offset i32)
+    (local $count i32)
+
+    ;; Get current count
+    global.get $audit_count
+    local.set $count
+
+    ;; Check if buffer is full (max 83 entries)
+    local.get $count
+    i32.const 83
+    i32.ge_u
+    if
+      return  ;; Buffer full, skip logging
+    end
+
+    ;; Calculate offset: AUDIT_BASE + count * 12
+    global.get $AUDIT_BASE
+    local.get $count
+    i32.const 12
+    i32.mul
+    i32.add
+    local.set $offset
+
+    ;; Store type at offset
+    local.get $offset
+    local.get $type
+    i32.store
+
+    ;; Store func_id at offset + 4
+    local.get $offset
+    i32.const 4
+    i32.add
+    local.get $func_id
+    i32.store
+
+    ;; Store status at offset + 8
+    local.get $offset
+    i32.const 8
+    i32.add
+    local.get $status
+    i32.store
+
+    ;; Increment count
+    local.get $count
+    i32.const 1
+    i32.add
+    global.set $audit_count
+  )
+
+  ;; Get audit entry count (for verification)
+  (func $__get_audit_count (export "__get_audit_count") (result i32)
+    global.get $audit_count
+  )
+"#;
+        Ok(runtime.to_string())
+    }
+
+    fn generate_function(&mut self, func: &TypedFunction) -> Result<String> {
+        self.local_index.clear();
+        self.local_types.clear();
+        self.match_temp_counter = 0;
+        self.array_lit_counter = 0;
+
+        let mut wat = String::new();
+        wat.push_str(&self.indent_str());
+        wat.push_str(&format!("(func ${}", func.name));
+
+        // Export if public
+        if func.visibility == Visibility::Public {
+            wat.push_str(&format!(" (export \"{}\")", func.name));
+        }
+
+        // Parameters
+        for (i, param) in func.params.iter().enumerate() {
+            let wasm_type = self.clara_type_to_wasm(&param.param_type);
+            wat.push_str(&format!(" (param ${} {})", param.name, wasm_type));
+            self.local_index.insert(param.name.clone(), i);
+            self.local_types.insert(param.name.clone(), param.param_type.clone());
+        }
+
+        // Return type
+        if func.returns != Type::Void {
+            let wasm_type = self.clara_type_to_wasm(&func.returns);
+            wat.push_str(&format!(" (result {})", wasm_type));
+        }
+
+        wat.push('\n');
+        self.indent += 1;
+
+        // Local variables
+        let mut local_counter = func.params.len();
+
+        // Add result local if we have postconditions (but only if user didn't declare it)
+        // Only enable postconditions in "all" mode
+        let has_postconditions = !func.ensures.is_empty() && self.contract_mode == ContractMode::All;
+        let user_has_result = func.locals.iter().any(|l| l.name == "result");
+
+        if has_postconditions && func.returns != Type::Void && !user_has_result {
+            let wasm_type = self.clara_type_to_wasm(&func.returns);
+            wat.push_str(&self.indent_str());
+            wat.push_str(&format!("(local $result {})\n", wasm_type));
+            self.local_index.insert("result".to_string(), local_counter);
+            self.local_types.insert("result".to_string(), func.returns.clone());
+            local_counter += 1;
+        }
+
+        for local in &func.locals {
+            let wasm_type = self.clara_type_to_wasm(&local.var_type);
+            wat.push_str(&self.indent_str());
+            wat.push_str(&format!("(local ${} {})\n", local.name, wasm_type));
+            self.local_index.insert(local.name.clone(), local_counter);
+            self.local_types.insert(local.name.clone(), local.var_type.clone());
+            local_counter += 1;
+        }
+
+        // PRECONDITIONS (requires) - generate based on contract mode
+        let should_gen_preconditions = match self.contract_mode {
+            ContractMode::Off => false,
+            ContractMode::Entry | ContractMode::All => true,
+        };
+
+        if should_gen_preconditions {
+            for (_i, contract) in func.requires.iter().enumerate() {
+                wat.push_str(&self.generate_contract_check(contract, true, &func.name)?);
+            }
+        }
+
+        // Function body - add comment only if we have contracts
+        let has_contracts = !func.requires.is_empty() || !func.ensures.is_empty();
+        if !func.body.is_empty() && has_contracts && self.contract_mode != ContractMode::Off {
+            wat.push_str(&self.indent_str());
+            wat.push_str(";; BODY\n");
+        }
+
+        for stmt in &func.body {
+            // If we have postconditions, transform returns to set result + check + return
+            if has_postconditions && func.returns != Type::Void {
+                wat.push_str(&self.generate_statement_with_postconditions(stmt, &func.ensures, &func.name)?);
+            } else {
+                wat.push_str(&self.generate_statement(stmt)?);
+            }
+        }
+
+        self.indent -= 1;
+        wat.push_str(&self.indent_str());
+        wat.push_str(")\n");
+
+        Ok(wat)
+    }
+
+    fn generate_statement(&mut self, stmt: &TypedStatement) -> Result<String> {
+        match stmt {
+            TypedStatement::Declare { name, var_type, value } => {
+                if let Some(val) = value {
+                    let mut wat = self.generate_expression(val)?;
+
+                    // Generate type conversion if needed
+                    let expr_type = self.infer_expr_type(val);
+                    wat.push_str(&self.generate_type_conversion(&expr_type, var_type));
+
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!("local.set ${}\n", name));
+                    Ok(wat)
+                } else {
+                    Ok(String::new())
+                }
+            }
+
+            TypedStatement::DeclareMulti { declarations } => {
+                let mut wat = String::new();
+                for decl in declarations {
+                    if let Some(ref val) = decl.value {
+                        wat.push_str(&self.generate_expression(val)?);
+
+                        // Generate type conversion if needed
+                        let expr_type = self.infer_expr_type(val);
+                        wat.push_str(&self.generate_type_conversion(&expr_type, &decl.var_type));
+
+                        wat.push_str(&self.indent_str());
+                        wat.push_str(&format!("local.set ${}\n", decl.name));
+                    }
+                }
+                Ok(wat)
+            }
+
+            TypedStatement::Assign { name, value } => {
+                let mut wat = self.generate_expression(value)?;
+
+                // Generate type conversion if needed
+                let expr_type = self.infer_expr_type(value);
+                if let Some(var_type) = self.local_types.get(name) {
+                    wat.push_str(&self.generate_type_conversion(&expr_type, var_type));
+                }
+
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("local.set ${}\n", name));
+                Ok(wat)
+            }
+
+            TypedStatement::ArraySet { array, index, value } => {
+                let mut wat = String::new();
+                // Load array pointer
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("local.get ${}\n", array));
+                // Load index
+                wat.push_str(&self.generate_expression(index)?);
+                // Load value
+                wat.push_str(&self.generate_expression(value)?);
+                // Call __array_set
+                wat.push_str(&self.indent_str());
+                wat.push_str("call $__array_set\n");
+                Ok(wat)
+            }
+
+            TypedStatement::Return { value } => {
+                if let Some(val) = value {
+                    self.generate_expression(val)
+                } else {
+                    Ok(format!("{}return\n", self.indent_str()))
+                }
+            }
+
+            TypedStatement::Call { function, args, store_in } => {
+                let mut wat = String::new();
+
+                // Arguments
+                for arg in args {
+                    wat.push_str(&self.generate_expression(arg)?);
+                }
+
+                // Call
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("call ${}\n", function));
+
+                // Check if function returns void
+                let is_void = if let Some(return_type) = self.functions.get(function) {
+                    *return_type == Type::Void
+                } else {
+                    false
+                };
+
+                // Store result or drop (but not for void functions)
+                if let Some(var) = store_in {
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!("local.set ${}\n", var));
+                } else if !is_void {
+                    // Only drop if function returns a value
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("drop\n");
+                }
+
+                Ok(wat)
+            }
+
+            TypedStatement::If { condition, then, else_block } => {
+                let mut wat = String::new();
+
+                // Generate condition
+                wat.push_str(&self.generate_expression(condition)?);
+
+                // Determine if-statement type:
+                // - Plain `if`: statement-based (no expression result)
+                // - `if (result f64)`: expression-based (both branches return value)
+                let then_has_return = self.contains_return(then);
+                let else_has_return = !else_block.is_empty() && self.contains_return(else_block);
+                let use_expression_if = then_has_return && else_has_return;
+
+                // Check if then branch has value returns for explicit return generation
+                let then_has_value_return = self.contains_value_return(then);
+
+                wat.push_str(&self.indent_str());
+
+                if use_expression_if {
+                    wat.push_str("if (result f64)\n");
+                } else {
+                    wat.push_str("if\n");
+                }
+                self.indent += 1;
+
+                // Then block
+                for stmt in then {
+                    if use_expression_if {
+                        // Expression-based if: extract return values
+                        match stmt {
+                            TypedStatement::Return { value: Some(expr) } => {
+                                // Generate value (leave on stack for if expression)
+                                wat.push_str(&self.generate_expression(expr)?);
+                            }
+                            _ => {
+                                // Other statements before return
+                                wat.push_str(&self.generate_statement(stmt)?);
+                            }
+                        }
+                    } else if !use_expression_if && then_has_value_return {
+                        // Statement-based if with explicit return
+                        match stmt {
+                            TypedStatement::Return { value: Some(expr) } => {
+                                wat.push_str(&self.generate_expression(expr)?);
+                                wat.push_str(&self.indent_str());
+                                wat.push_str("return\n");
+                            }
+                            TypedStatement::Return { value: None } => {
+                                wat.push_str(&self.indent_str());
+                                wat.push_str("return\n");
+                            }
+                            _ => {
+                                wat.push_str(&self.generate_statement(stmt)?);
+                            }
+                        }
+                    } else {
+                        wat.push_str(&self.generate_statement(stmt)?);
+                    }
+                }
+
+                self.indent -= 1;
+
+                // Only generate else if not empty
+                if !else_block.is_empty() {
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("else\n");
+                    self.indent += 1;
+
+                    // Else block
+                    for stmt in else_block {
+                        if use_expression_if {
+                            // Expression-based if: extract return values
+                            match stmt {
+                                TypedStatement::Return { value: Some(expr) } => {
+                                    wat.push_str(&self.generate_expression(expr)?);
+                                }
+                                _ => {
+                                    wat.push_str(&self.generate_statement(stmt)?);
+                                }
+                            }
+                        } else {
+                            wat.push_str(&self.generate_statement(stmt)?);
+                        }
+                    }
+
+                    self.indent -= 1;
+                }
+
+                wat.push_str(&self.indent_str());
+                wat.push_str("end\n");
+
+                Ok(wat)
+            }
+
+            TypedStatement::While { condition, body } => {
+                let mut wat = String::new();
+
+                // Generate unique loop label
+                let label = format!("$while_loop_{}", self.loop_counter);
+                self.loop_counter += 1;
+                self.loop_labels.push(label.clone());
+
+                // Loop start
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("loop {}\n", label));
+                self.indent += 1;
+
+                // Condition
+                wat.push_str(&self.generate_expression(condition)?);
+
+                // If (condition is true, execute body)
+                wat.push_str(&self.indent_str());
+                wat.push_str("if\n");
+                self.indent += 1;
+
+                // Loop body
+                for stmt in body {
+                    wat.push_str(&self.generate_statement(stmt)?);
+                }
+
+                // Continue loop
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("br {}\n", label));
+
+                self.indent -= 1;
+                wat.push_str(&self.indent_str());
+                wat.push_str("end\n");
+
+                self.indent -= 1;
+                wat.push_str(&self.indent_str());
+                wat.push_str("end\n");
+
+                self.loop_labels.pop();
+
+                Ok(wat)
+            }
+
+            TypedStatement::For { variable, start, end, body, .. } => {
+                let mut wat = String::new();
+
+                // Initialize loop variable
+                wat.push_str(&self.generate_expression(start)?);
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("local.set ${}\n", variable));
+
+                // Generate unique loop label
+                let label = format!("$for_loop_{}", self.loop_counter);
+                self.loop_counter += 1;
+                self.loop_labels.push(label.clone());
+
+                // Loop start
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("loop {}\n", label));
+                self.indent += 1;
+
+                // Condition: variable < end
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("local.get ${}\n", variable));
+                wat.push_str(&self.generate_expression(end)?);
+                wat.push_str(&self.indent_str());
+                wat.push_str("f64.lt\n");
+
+                // If (condition is true, execute body)
+                wat.push_str(&self.indent_str());
+                wat.push_str("if\n");
+                self.indent += 1;
+
+                // Loop body
+                for stmt in body {
+                    wat.push_str(&self.generate_statement(stmt)?);
+                }
+
+                // Increment loop variable
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("local.get ${}\n", variable));
+                wat.push_str(&self.indent_str());
+                wat.push_str("f64.const 1\n");
+                wat.push_str(&self.indent_str());
+                wat.push_str("f64.add\n");
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("local.set ${}\n", variable));
+
+                // Continue loop
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("br {}\n", label));
+
+                self.indent -= 1;
+                wat.push_str(&self.indent_str());
+                wat.push_str("end\n");
+
+                self.indent -= 1;
+                wat.push_str(&self.indent_str());
+                wat.push_str("end\n");
+
+                self.loop_labels.pop();
+
+                Ok(wat)
+            }
+
+            TypedStatement::Break => {
+                // Branch out of current loop (br to outer end)
+                let mut wat = String::new();
+                wat.push_str(&self.indent_str());
+                wat.push_str("br 1\n"); // Exit the if and loop
+                Ok(wat)
+            }
+
+            TypedStatement::Continue => {
+                // Branch to loop start
+                let mut wat = String::new();
+                if let Some(label) = self.loop_labels.last() {
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!("br {}\n", label));
+                }
+                Ok(wat)
+            }
+
+            TypedStatement::Print { value } => {
+                // Generate code to print via WASI
+                let mut wat = String::new();
+
+                // Determine the type of value being printed
+                let expr_type = self.infer_expr_type(value);
+
+                // Generate expression
+                wat.push_str(&self.generate_expression(value)?);
+
+                // Convert to f64 for print_number (it expects f64)
+                if expr_type != Type::String {
+                    // Numeric types - convert to f64 and use __wasi_print_number
+                    wat.push_str(&self.generate_type_conversion(&expr_type, &Type::Float64));
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("call $__wasi_print_number\n");
+                } else {
+                    // String - use __wasi_print
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("call $__wasi_print\n");
+                }
+
+                Ok(wat)
+            }
+
+            TypedStatement::Match { scrutinee, arms, result_type } => {
+                let mut wat = String::new();
+
+                // Check if this is an expression-based match (returns a value)
+                let is_expression_match = !matches!(result_type, Type::Void);
+
+                wat.push_str(&self.indent_str());
+                if is_expression_match {
+                    wat.push_str(";; Match expression (returns value)\n");
+                } else {
+                    wat.push_str(";; Match statement\n");
+                }
+
+                // Allocate a temporary local for the scrutinee if it's not already a variable
+                let scrutinee_local = match scrutinee {
+                    TypedExpression::Variable(name) => name.clone(),
+                    _ => {
+                        // Generate code to evaluate scrutinee and store in temp
+                        // Use the same counter scheme as extract_locals in typechecker
+                        let temp_name = format!("__match_scrutinee_{}", self.match_temp_counter);
+                        self.match_temp_counter += 1;
+
+                        // Evaluate the scrutinee expression
+                        wat.push_str(&self.generate_expression(scrutinee)?);
+
+                        // Store in the temporary local
+                        wat.push_str(&self.indent_str());
+                        wat.push_str(&format!("local.set ${}  ;; store scrutinee\n", temp_name));
+
+                        temp_name
+                    }
+                };
+
+                // Create labels for each arm and end
+                let end_label = format!("$match_end_{}", self.loop_counter);
+                let arm_labels: Vec<String> = (0..arms.len())
+                    .map(|i| format!("$match_arm_{}_{}", i, self.loop_counter))
+                    .collect();
+                self.loop_counter += 1;
+
+                // Outer block for end (with result type if expression-based)
+                wat.push_str(&self.indent_str());
+                if is_expression_match {
+                    let wasm_type = self.clara_type_to_wasm(result_type);
+                    wat.push_str(&format!("(block {} (result {})\n", end_label, wasm_type));
+                } else {
+                    wat.push_str(&format!("(block {}\n", end_label));
+                }
+                self.indent += 1;
+
+                // Create nested blocks for each arm (in reverse order)
+                for label in arm_labels.iter().rev() {
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!("(block {}\n", label));
+                    self.indent += 1;
+                }
+
+                // Load tag and branch
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("local.get ${}  ;; scrutinee\n", scrutinee_local));
+                wat.push_str(&self.indent_str());
+                wat.push_str("i32.load  ;; load tag\n");
+                wat.push_str(&self.indent_str());
+                wat.push_str("br_table");
+                for label in &arm_labels {
+                    wat.push_str(&format!(" {}", label));
+                }
+                wat.push_str("\n");
+
+                // Close innermost block and generate each arm
+                for (i, arm) in arms.iter().enumerate() {
+                    self.indent -= 1;
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(")  ;; end block\n");
+
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!(";; Arm {}: ", i));
+                    match &arm.pattern {
+                        TypedPattern::EnumVariant { enum_name, variant, bindings } => {
+                            wat.push_str(&format!("{}::{}\n", enum_name, variant));
+
+                            // Load bindings from enum fields
+                            for (j, (binding_name, binding_type)) in bindings.iter().enumerate() {
+                                let offset = 8 + j * self.field_size(&Type::from_string(binding_type));
+                                wat.push_str(&self.indent_str());
+                                wat.push_str(&format!("local.get ${}  ;; enum ptr\n", scrutinee_local));
+                                if offset > 0 {
+                                    wat.push_str(&self.indent_str());
+                                    wat.push_str(&format!("i32.const {}  ;; field offset\n", offset));
+                                    wat.push_str(&self.indent_str());
+                                    wat.push_str("i32.add\n");
+                                }
+                                wat.push_str(&self.indent_str());
+                                match binding_type.as_str() {
+                                    "int32" | "i32" | "bool" => wat.push_str("i32.load\n"),
+                                    "int64" | "i64" => wat.push_str("i64.load\n"),
+                                    "float32" | "f32" => wat.push_str("f32.load\n"),
+                                    "float64" | "f64" | "number" => wat.push_str("f64.load\n"),
+                                    _ => wat.push_str("i32.load\n"), // Pointers
+                                }
+                                wat.push_str(&self.indent_str());
+                                wat.push_str(&format!("local.set ${}\n", binding_name));
+                            }
+                        }
+                    }
+
+                    // Generate arm body
+                    if is_expression_match && arm.body.len() == 1 {
+                        // Expression-based match: single expression that returns value
+                        if let TypedStatement::Return { value: Some(expr) } = &arm.body[0] {
+                            // Generate the expression (leaves value on stack)
+                            wat.push_str(&self.generate_expression(expr)?);
+                            // Branch to end with value on stack
+                            wat.push_str(&self.indent_str());
+                            wat.push_str(&format!("br {}\n", end_label));
+                        } else {
+                            // Not a return statement, generate normally
+                            for stmt in &arm.body {
+                                wat.push_str(&self.generate_statement(stmt)?);
+                            }
+                            wat.push_str(&self.indent_str());
+                            wat.push_str(&format!("br {}\n", end_label));
+                        }
+                    } else {
+                        // Statement-based match or multiple statements
+                        for stmt in &arm.body {
+                            wat.push_str(&self.generate_statement(stmt)?);
+                        }
+
+                        // Branch to end
+                        wat.push_str(&self.indent_str());
+                        wat.push_str(&format!("br {}\n", end_label));
+                    }
+                }
+
+                // Close outer block
+                self.indent -= 1;
+                wat.push_str(&self.indent_str());
+                wat.push_str(")  ;; end match\n");
+
+                Ok(wat)
+            }
+        }
+    }
+
+    fn generate_expression(&mut self, expr: &TypedExpression) -> Result<String> {
+        match expr {
+            TypedExpression::Number(n) => {
+                Ok(format!("{}f64.const {}\n", self.indent_str(), n))
+            }
+
+            TypedExpression::Bool(b) => {
+                let val = if *b { 1 } else { 0 };
+                Ok(format!("{}i32.const {}\n", self.indent_str(), val))
+            }
+
+            TypedExpression::Variable(name) => {
+                Ok(format!("{}local.get ${}\n", self.indent_str(), name))
+            }
+
+            TypedExpression::UnaryOp { operation, operand } => {
+                let mut wat = String::new();
+
+                // Operand
+                wat.push_str(&self.generate_expression(operand)?);
+
+                // Operation
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("{}\n", operation.to_wasm()));
+
+                Ok(wat)
+            }
+
+            TypedExpression::BinaryOp { operation, left, right } => {
+                let mut wat = String::new();
+
+                // Infer the type of the operands
+                let expr_type = self.infer_expr_type(left);
+                let wasm_op = self.get_wasm_operation(&expr_type, *operation);
+
+                // Special handling for Modulo on floating point types (no native instruction)
+                // Implement: x % y = x - trunc(x / y) * y
+                if matches!(operation, BinaryOperation::Modulo) && (wasm_op.starts_with("f32_") || wasm_op.starts_with("f64_")) {
+                    let wasm_type = self.clara_type_to_wasm(&expr_type);
+                    // x (duplicate for subtraction later)
+                    wat.push_str(&self.generate_expression(left)?);
+                    // x (for division)
+                    wat.push_str(&self.generate_expression(left)?);
+                    // y
+                    wat.push_str(&self.generate_expression(right)?);
+                    // x / y
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!("{}.div\n", wasm_type));
+                    // trunc(x / y)
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!("{}.trunc\n", wasm_type));
+                    // y (duplicate for multiplication)
+                    wat.push_str(&self.generate_expression(right)?);
+                    // trunc(x / y) * y
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!("{}.mul\n", wasm_type));
+                    // x - (trunc(x / y) * y)
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!("{}.sub\n", wasm_type));
+                } else {
+                    // PHASE 5.1: Integer overflow protection
+                    // For int32/int64 arithmetic operations, use checked helpers
+                    let use_checked_helper = matches!(
+                        (&expr_type, operation),
+                        (Type::Int32, BinaryOperation::Add) |
+                        (Type::Int32, BinaryOperation::Subtract) |
+                        (Type::Int32, BinaryOperation::Multiply) |
+                        (Type::Int32, BinaryOperation::Divide) |
+                        (Type::Int32, BinaryOperation::Modulo) |
+                        (Type::Int64, BinaryOperation::Add) |
+                        (Type::Int64, BinaryOperation::Subtract) |
+                        (Type::Int64, BinaryOperation::Multiply) |
+                        (Type::Int64, BinaryOperation::Divide) |
+                        (Type::Int64, BinaryOperation::Modulo)
+                    );
+
+                    if use_checked_helper {
+                        // Use overflow-checked helper functions
+                        let helper_name = match (&expr_type, operation) {
+                            (Type::Int32, BinaryOperation::Add) => "$i32_add_checked",
+                            (Type::Int32, BinaryOperation::Subtract) => "$i32_sub_checked",
+                            (Type::Int32, BinaryOperation::Multiply) => "$i32_mul_checked",
+                            (Type::Int32, BinaryOperation::Divide) => "$i32_div_checked",
+                            (Type::Int32, BinaryOperation::Modulo) => "$i32_rem_checked",
+                            (Type::Int64, BinaryOperation::Add) => "$i64_add_checked",
+                            (Type::Int64, BinaryOperation::Subtract) => "$i64_sub_checked",
+                            (Type::Int64, BinaryOperation::Multiply) => "$i64_mul_checked",
+                            (Type::Int64, BinaryOperation::Divide) => "$i64_div_checked",
+                            (Type::Int64, BinaryOperation::Modulo) => "$i64_rem_checked",
+                            _ => unreachable!(),
+                        };
+
+                        // Left operand
+                        wat.push_str(&self.generate_expression(left)?);
+                        // Type conversion for left operand if needed
+                        let left_type = self.infer_expr_type(left);
+                        if left_type != expr_type {
+                            wat.push_str(&self.generate_type_conversion(&left_type, &expr_type));
+                        }
+
+                        // Right operand
+                        wat.push_str(&self.generate_expression(right)?);
+                        // Type conversion for right operand if needed
+                        let right_type = self.infer_expr_type(right);
+                        if right_type != expr_type {
+                            wat.push_str(&self.generate_type_conversion(&right_type, &expr_type));
+                        }
+
+                        // Call checked helper
+                        wat.push_str(&self.indent_str());
+                        wat.push_str(&format!("call {}\n", helper_name));
+                    } else {
+                        // Standard operations (float types, comparisons, etc.)
+                        // Left operand
+                        wat.push_str(&self.generate_expression(left)?);
+
+                        // Right operand
+                        wat.push_str(&self.generate_expression(right)?);
+
+                        // Type conversion for right operand if needed
+                        let right_type = self.infer_expr_type(right);
+                        if right_type != expr_type {
+                            wat.push_str(&self.generate_type_conversion(&right_type, &expr_type));
+                        }
+
+                        // Operation
+                        wat.push_str(&self.indent_str());
+                        wat.push_str(&format!("{}\n", wasm_op));
+                    }
+                }
+
+                Ok(wat)
+            }
+
+            TypedExpression::Call { function, args } => {
+                let mut wat = String::new();
+
+                // Arguments
+                for arg in args {
+                    wat.push_str(&self.generate_expression(arg)?);
+                }
+
+                // Call
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("call ${}\n", function));
+
+                Ok(wat)
+            }
+
+            TypedExpression::StringLiteral(s) => {
+                // Return pointer to string in data section
+                let offset = self.string_pool.get(s).ok_or_else(|| {
+                    anyhow::anyhow!("String literal '{}' not found in string pool", s)
+                })?;
+                // Escape string for comment display
+                let escaped_comment = s.replace('\\', "\\\\").replace('\n', "\\n").replace('\r', "\\r").replace('\t', "\\t");
+                Ok(format!("{}i32.const {}  ;; string \"{}\"\n", self.indent_str(), offset, escaped_comment))
+            }
+
+            TypedExpression::ArrayLiteral { elements, .. } => {
+                let mut wat = String::new();
+                // Create array with length
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("i32.const {}  ;; array length\n", elements.len()));
+                wat.push_str(&self.indent_str());
+                wat.push_str("call $__array_new\n");
+
+                // Set elements if array is non-empty
+                if !elements.is_empty() {
+                    // Store array pointer in a temporary local
+                    let temp_name = format!("__array_lit_{}", self.array_lit_counter);
+                    self.array_lit_counter += 1;
+
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!("local.set ${}  ;; store array pointer\n", temp_name));
+
+                    // Initialize each element
+                    for (index, element) in elements.iter().enumerate() {
+                        // Load array pointer
+                        wat.push_str(&self.indent_str());
+                        wat.push_str(&format!("local.get ${}\n", temp_name));
+
+                        // Load index
+                        wat.push_str(&self.indent_str());
+                        wat.push_str(&format!("i32.const {}  ;; element index\n", index));
+
+                        // Load element value
+                        wat.push_str(&self.generate_expression(element)?);
+
+                        // Call __array_set
+                        wat.push_str(&self.indent_str());
+                        wat.push_str("call $__array_set\n");
+                    }
+
+                    // Load array pointer back onto stack as return value
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!("local.get ${}  ;; return array pointer\n", temp_name));
+                }
+
+                Ok(wat)
+            }
+
+            TypedExpression::ArrayIndex { array, index, .. } => {
+                let mut wat = String::new();
+                // Load array
+                wat.push_str(&self.generate_expression(array)?);
+                // Load index
+                wat.push_str(&self.generate_expression(index)?);
+                // Call __array_get
+                wat.push_str(&self.indent_str());
+                wat.push_str("call $__array_get\n");
+                Ok(wat)
+            }
+
+            TypedExpression::ArrayNew { length, .. } => {
+                let mut wat = String::new();
+                // Load length
+                wat.push_str(&self.generate_expression(length)?);
+                // Call __array_new
+                wat.push_str(&self.indent_str());
+                wat.push_str("call $__array_new\n");
+                Ok(wat)
+            }
+
+            TypedExpression::StructLiteral { struct_name, fields, .. } => {
+                let mut wat = String::new();
+
+                // Comment for readability
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!(";; Struct literal: {}\n", struct_name));
+
+                // Get struct definition to calculate proper size
+                let struct_def = self.structs.get(struct_name)
+                    .ok_or_else(|| anyhow::anyhow!("Unknown struct '{}'", struct_name))?
+                    .clone();
+
+                // Calculate struct size from field types
+                let struct_size: usize = struct_def.fields.iter()
+                    .map(|f| self.field_size(&f.field_type))
+                    .sum();
+
+                // Get current heap pointer (this will be the struct base address)
+                wat.push_str(&self.indent_str());
+                wat.push_str("global.get $heap_ptr\n");
+
+                // Store each field value
+                for (field_name, field_expr) in fields.iter() {
+                    // Get actual offset from struct definition
+                    let offset = self.get_field_offset(struct_name, field_name)?;
+
+                    // Get field type for proper store instruction
+                    let field_def = struct_def.fields.iter()
+                        .find(|f| f.name == *field_name)
+                        .ok_or_else(|| anyhow::anyhow!("Field '{}' not found", field_name))?;
+
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!(";; Store field '{}' at offset {}\n", field_name, offset));
+
+                    // Duplicate the base pointer on stack
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("global.get $heap_ptr\n");
+
+                    // Add offset if not the first field
+                    if offset > 0 {
+                        wat.push_str(&self.indent_str());
+                        wat.push_str(&format!("i32.const {}\n", offset));
+                        wat.push_str(&self.indent_str());
+                        wat.push_str("i32.add\n");
+                    }
+
+                    // Generate the field value expression
+                    wat.push_str(&self.generate_expression(field_expr)?);
+
+                    // Store the value with correct type
+                    wat.push_str(&self.indent_str());
+                    match &field_def.field_type {
+                        Type::Int32 | Type::Bool => wat.push_str("i32.store\n"),
+                        Type::Int64 => wat.push_str("i64.store\n"),
+                        Type::Float32 => wat.push_str("f32.store\n"),
+                        Type::Float64 => wat.push_str("f64.store\n"),
+                        _ => wat.push_str("i32.store\n"), // Pointers
+                    }
+                }
+
+                // Update heap pointer
+                wat.push_str(&self.indent_str());
+                wat.push_str("global.get $heap_ptr\n");
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("i32.const {}\n", struct_size));
+                wat.push_str(&self.indent_str());
+                wat.push_str("i32.add\n");
+                wat.push_str(&self.indent_str());
+                wat.push_str("global.set $heap_ptr\n");
+
+                // The first global.get $heap_ptr is still on the stack as the result
+                Ok(wat)
+            }
+
+            TypedExpression::FieldAccess { object, field, field_type } => {
+                let mut wat = String::new();
+
+                // Generate code to get the struct pointer
+                wat.push_str(&self.generate_expression(object)?);
+
+                // Infer struct type from object
+                let object_type = self.infer_expr_type(object);
+                let struct_name = match &object_type {
+                    Type::Struct(name) => name.clone(),
+                    Type::Name(name) => {
+                        // Check if it's a known struct
+                        if self.structs.contains_key(name) {
+                            name.clone()
+                        } else {
+                            return Err(anyhow::anyhow!(
+                                "Cannot access field '{}' on non-struct type '{}'",
+                                field, name
+                            ));
+                        }
+                    }
+                    _ => {
+                        return Err(anyhow::anyhow!(
+                            "Cannot access field '{}' on non-struct type '{}'",
+                            field, object_type
+                        ));
+                    }
+                };
+
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!(";; Field access .{}\n", field));
+
+                // Get actual field offset from struct definition
+                let offset = self.get_field_offset(&struct_name, field)?;
+
+                // Get field type for proper load instruction
+                let field_type_enum = Type::from_string(field_type);
+
+                // Add offset if not zero
+                if offset > 0 {
+                    wat.push_str(&self.indent_str());
+                    wat.push_str(&format!("i32.const {}\n", offset));
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("i32.add\n");
+                }
+
+                // Load the value with correct type
+                wat.push_str(&self.indent_str());
+                match &field_type_enum {
+                    Type::Int32 | Type::Bool => wat.push_str("i32.load\n"),
+                    Type::Int64 => wat.push_str("i64.load\n"),
+                    Type::Float32 => wat.push_str("f32.load\n"),
+                    Type::Float64 => wat.push_str("f64.load\n"),
+                    _ => wat.push_str("i32.load\n"), // Pointers
+                }
+
+                Ok(wat)
+            }
+
+            TypedExpression::EnumVariant { enum_name, variant, values, .. } => {
+                let mut wat = String::new();
+
+                // Get enum definition
+                let enum_def = self.enums.get(enum_name)
+                    .ok_or_else(|| anyhow::anyhow!("Unknown enum '{}' in codegen", enum_name))?;
+
+                // Get variant tag
+                let tag = self.get_variant_tag(enum_def, variant)
+                    .ok_or_else(|| anyhow::anyhow!("Unknown variant '{}::{}' in codegen", enum_name, variant))?;
+
+                // Calculate total enum size
+                let total_size = self.enum_total_size(enum_def);
+
+                wat.push_str(&format!(";; Enum variant: {}::{} (tag={}, size={})\n",
+                    enum_name, variant, tag, total_size));
+
+                // Get current heap pointer (base address for this enum value)
+                wat.push_str(&self.indent_str());
+                wat.push_str("global.get $heap_ptr\n");
+
+                // Store tag at offset 0
+                wat.push_str(&self.indent_str());
+                wat.push_str("global.get $heap_ptr\n");
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("i32.const {}  ;; tag\n", tag));
+                wat.push_str(&self.indent_str());
+                wat.push_str("i32.store\n");
+
+                // Store field values starting at offset 8 (after tag + padding)
+                let mut offset = 8;
+                for (i, value_expr) in values.iter().enumerate() {
+                    let field_type = self.infer_expr_type(value_expr);
+                    let field_size = self.field_size(&field_type);
+
+                    wat.push_str(&format!(";; Store field {} at offset {}\n", i, offset));
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("global.get $heap_ptr\n");
+                    if offset > 0 {
+                        wat.push_str(&self.indent_str());
+                        wat.push_str(&format!("i32.const {}\n", offset));
+                        wat.push_str(&self.indent_str());
+                        wat.push_str("i32.add\n");
+                    }
+
+                    // Generate the field value
+                    wat.push_str(&self.generate_expression(value_expr)?);
+
+                    // Store based on field type
+                    wat.push_str(&self.indent_str());
+                    match field_type {
+                        Type::Int32 | Type::Bool => wat.push_str("i32.store\n"),
+                        Type::Int64 => wat.push_str("i64.store\n"),
+                        Type::Float32 => wat.push_str("f32.store\n"),
+                        Type::Float64 => wat.push_str("f64.store\n"),
+                        _ => wat.push_str("i32.store\n"), // Pointers
+                    }
+
+                    offset += field_size;
+                }
+
+                // Update heap pointer
+                wat.push_str(&self.indent_str());
+                wat.push_str("global.get $heap_ptr\n");
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("i32.const {}\n", total_size));
+                wat.push_str(&self.indent_str());
+                wat.push_str("i32.add\n");
+                wat.push_str(&self.indent_str());
+                wat.push_str("global.set $heap_ptr\n");
+
+                // Leave base pointer on stack (at top of expression result)
+                // It's already there from the first global.get at the start
+
+                Ok(wat)
+            }
+
+            TypedExpression::ExternalCall { module, function, args, .. } => {
+                let mut wat = String::new();
+
+                wat.push_str(&format!(";; External call: {}::{}\n", module, function));
+
+                // Push all arguments onto the stack
+                for arg in args {
+                    wat.push_str(&self.generate_expression(arg)?);
+                }
+
+                // Call the external function
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("call ${}\n", function));
+
+                Ok(wat)
+            }
+        }
+    }
+
+    fn contains_return(&self, stmts: &[TypedStatement]) -> bool {
+        stmts.iter().any(|stmt| match stmt {
+            TypedStatement::Return { .. } | TypedStatement::Break | TypedStatement::Continue => true,
+            TypedStatement::If { then, else_block, .. } => {
+                self.contains_return(then) || self.contains_return(else_block)
+            }
+            TypedStatement::While { body, .. } => self.contains_return(body),
+            TypedStatement::For { body, .. } => self.contains_return(body),
+            _ => false,
+        })
+    }
+
+    fn contains_value_return(&self, stmts: &[TypedStatement]) -> bool {
+        stmts.iter().any(|stmt| match stmt {
+            TypedStatement::Return { .. } => true,
+            TypedStatement::If { then, else_block, .. } => {
+                self.contains_value_return(then) || self.contains_value_return(else_block)
+            }
+            TypedStatement::While { body, .. } => self.contains_value_return(body),
+            TypedStatement::For { body, .. } => self.contains_value_return(body),
+            _ => false,
+        })
+    }
+
+    fn clara_type_to_wasm(&self, clara_type: &Type) -> &'static str {
+        use crate::ast::Type as T;
+        match clara_type {
+            T::Int32 => "i32",
+            T::Int64 => "i64",
+            T::Float32 => "f32",
+            T::Float64 => "f64",
+            T::Bool => "i32",
+            T::String => "i32", // pointer
+            T::Void => "void",
+            T::Array(_) => "i32", // pointer
+            T::Struct(_) => "i32", // pointer
+            T::Enum(_) => "i32", // pointer
+            T::Option(_) => "i32", // pointer
+            T::Result(_, _) => "i32", // pointer
+            T::Name(s) => {
+                // Fallback for unresolved types - parse string
+                match s.as_str() {
+                    "number" => "f64",
+                    "bool" | "boolean" => "i32",
+                    "string" | "str" => "i32",
+                    "int32" | "i32" => "i32",
+                    "int64" | "i64" => "i64",
+                    "float32" | "f32" => "f32",
+                    "float64" | "f64" => "f64",
+                    "void" => "void",
+                    _ if s.starts_with("array<") => "i32",
+                    _ => "i32", // Unknown types (likely structs) are pointers
+                }
+            }
+        }
+    }
+
+    /// Infer the CLARA type of an expression based on local_types
+    fn infer_expr_type(&self, expr: &TypedExpression) -> Type {
+        match expr {
+            TypedExpression::Number(_) => Type::Float64,
+            TypedExpression::Bool(_) => Type::Bool,
+            TypedExpression::StringLiteral(_) => Type::String,
+            TypedExpression::Variable(name) => {
+                self.local_types.get(name).cloned().unwrap_or(Type::Float64)
+            }
+            TypedExpression::BinaryOp { left, .. } => {
+                // Binary operation type is the same as left operand
+                self.infer_expr_type(left)
+            }
+            TypedExpression::UnaryOp { operand, .. } => {
+                self.infer_expr_type(operand)
+            }
+            TypedExpression::ArrayLiteral { element_type, .. } => {
+                Type::Array(Box::new(element_type.clone()))
+            }
+            TypedExpression::ArrayIndex { element_type, .. } => {
+                element_type.clone()
+            }
+            TypedExpression::ArrayNew { element_type, .. } => {
+                Type::Array(Box::new(element_type.clone()))
+            }
+            TypedExpression::Call { .. } => {
+                // Function calls - default to float64
+                Type::Float64
+            }
+            TypedExpression::StructLiteral { struct_type, .. } => {
+                Type::from_string(struct_type)
+            }
+            TypedExpression::FieldAccess { field_type, .. } => {
+                Type::from_string(field_type)
+            }
+            TypedExpression::EnumVariant { enum_type, .. } => {
+                Type::from_string(enum_type)
+            }
+            TypedExpression::ExternalCall { return_type, .. } => {
+                return_type.clone()
+            }
+        }
+    }
+
+    /// Generate type conversion from expr_type to target_type
+    fn generate_type_conversion(&self, from_type: &Type, to_type: &Type) -> String {
+        let from_wasm = self.clara_type_to_wasm(from_type);
+        let to_wasm = self.clara_type_to_wasm(to_type);
+
+        // No conversion needed if types match
+        if from_wasm == to_wasm {
+            return String::new();
+        }
+
+        let mut wat = String::new();
+        wat.push_str(&self.indent_str());
+
+        match (from_wasm, to_wasm) {
+            // f64 → i32
+            ("f64", "i32") => wat.push_str("i32.trunc_f64_s\n"),
+            // f64 → i64
+            ("f64", "i64") => wat.push_str("i64.trunc_f64_s\n"),
+            // f64 → f32
+            ("f64", "f32") => wat.push_str("f32.demote_f64\n"),
+
+            // i32 → f64
+            ("i32", "f64") => wat.push_str("f64.convert_i32_s\n"),
+            // i32 → i64
+            ("i32", "i64") => wat.push_str("i64.extend_i32_s\n"),
+            // i32 → f32
+            ("i32", "f32") => wat.push_str("f32.convert_i32_s\n"),
+
+            // i64 → i32
+            ("i64", "i32") => wat.push_str("i32.wrap_i64\n"),
+            // i64 → f64
+            ("i64", "f64") => wat.push_str("f64.convert_i64_s\n"),
+            // i64 → f32
+            ("i64", "f32") => wat.push_str("f32.convert_i64_s\n"),
+
+            // f32 → f64
+            ("f32", "f64") => wat.push_str("f64.promote_f32\n"),
+            // f32 → i32
+            ("f32", "i32") => wat.push_str("i32.trunc_f32_s\n"),
+            // f32 → i64
+            ("f32", "i64") => wat.push_str("i64.trunc_f32_s\n"),
+
+            _ => {}, // No conversion or unsupported
+        }
+
+        wat
+    }
+
+    /// Get WASM operation based on CLARA type and binary operation
+    fn get_wasm_operation(&self, clara_type: &Type, operation: BinaryOperation) -> String {
+        let wasm_type = self.clara_type_to_wasm(clara_type);
+
+        match wasm_type {
+            "i32" => match operation {
+                BinaryOperation::Add => "i32.add",
+                BinaryOperation::Subtract => "i32.sub",
+                BinaryOperation::Multiply => "i32.mul",
+                BinaryOperation::Divide => "i32.div_s", // signed division
+                BinaryOperation::Modulo => "i32.rem_s", // signed remainder
+                BinaryOperation::Equal => "i32.eq",
+                BinaryOperation::NotEqual => "i32.ne",
+                BinaryOperation::Greater => "i32.gt_s",
+                BinaryOperation::Less => "i32.lt_s",
+                BinaryOperation::GreaterEqual => "i32.ge_s",
+                BinaryOperation::LessEqual => "i32.le_s",
+                BinaryOperation::And => "i32.and",
+                BinaryOperation::Or => "i32.or",
+            },
+            "i64" => match operation {
+                BinaryOperation::Add => "i64.add",
+                BinaryOperation::Subtract => "i64.sub",
+                BinaryOperation::Multiply => "i64.mul",
+                BinaryOperation::Divide => "i64.div_s",
+                BinaryOperation::Modulo => "i64.rem_s",
+                BinaryOperation::Equal => "i64.eq",
+                BinaryOperation::NotEqual => "i64.ne",
+                BinaryOperation::Greater => "i64.gt_s",
+                BinaryOperation::Less => "i64.lt_s",
+                BinaryOperation::GreaterEqual => "i64.ge_s",
+                BinaryOperation::LessEqual => "i64.le_s",
+                BinaryOperation::And => "i64.and",
+                BinaryOperation::Or => "i64.or",
+            },
+            "f32" => match operation {
+                BinaryOperation::Add => "f32.add",
+                BinaryOperation::Subtract => "f32.sub",
+                BinaryOperation::Multiply => "f32.mul",
+                BinaryOperation::Divide => "f32.div",
+                BinaryOperation::Modulo => "f32_modulo", // special case, handled separately
+                BinaryOperation::Equal => "f32.eq",
+                BinaryOperation::NotEqual => "f32.ne",
+                BinaryOperation::Greater => "f32.gt",
+                BinaryOperation::Less => "f32.lt",
+                BinaryOperation::GreaterEqual => "f32.ge",
+                BinaryOperation::LessEqual => "f32.le",
+                BinaryOperation::And => "i32.and", // boolean operations use i32
+                BinaryOperation::Or => "i32.or",
+            },
+            "f64" | _ => match operation {
+                BinaryOperation::Add => "f64.add",
+                BinaryOperation::Subtract => "f64.sub",
+                BinaryOperation::Multiply => "f64.mul",
+                BinaryOperation::Divide => "f64.div",
+                BinaryOperation::Modulo => "f64_modulo", // special case, handled separately
+                BinaryOperation::Equal => "f64.eq",
+                BinaryOperation::NotEqual => "f64.ne",
+                BinaryOperation::Greater => "f64.gt",
+                BinaryOperation::Less => "f64.lt",
+                BinaryOperation::GreaterEqual => "f64.ge",
+                BinaryOperation::LessEqual => "f64.le",
+                BinaryOperation::And => "i32.and",
+                BinaryOperation::Or => "i32.or",
+            },
+        }.to_string()
+    }
+
+    fn generate_contract_check(&mut self, contract: &TypedContract, is_precondition: bool, func_name: &str) -> Result<String> {
+        let mut wat = String::new();
+
+        // Add comment describing the contract
+        wat.push_str(&self.indent_str());
+        let label = if is_precondition { "PRECONDITION" } else { "POSTCONDITION" };
+        wat.push_str(&format!(";; {}: {}\n", label, self.expr_to_string(&contract.condition)));
+
+        // Generate inverted condition (check for violation)
+        // If condition is "x > 0", we check "x <= 0" for violation
+        wat.push_str(&self.generate_inverted_condition(&contract.condition)?);
+
+        // If violation condition is true, log error and crash
+        wat.push_str(&self.indent_str());
+        wat.push_str("if\n");
+        self.indent += 1;
+
+        // NEW: Log detailed error before crash
+        wat.push_str(&self.indent_str());
+        wat.push_str(";; Log contract violation details\n");
+
+        // Error type: 100 = contract violation
+        wat.push_str(&self.indent_str());
+        wat.push_str("i32.const 100\n");
+
+        // Function ID
+        if let Some(&func_id) = self.function_id_map.get(func_name) {
+            wat.push_str(&self.indent_str());
+            wat.push_str(&format!("i32.const {}  ;; func_id: {}\n", func_id, func_name));
+        } else {
+            wat.push_str(&self.indent_str());
+            wat.push_str("i32.const -1  ;; unknown func\n");
+        }
+
+        // Contract type: 0 = precondition, 1 = postcondition
+        wat.push_str(&self.indent_str());
+        wat.push_str(&format!("i32.const {}  ;; {}\n",
+            if is_precondition { 0 } else { 1 },
+            if is_precondition { "PRECONDITION" } else { "POSTCONDITION" }
+        ));
+
+        wat.push_str(&self.indent_str());
+        wat.push_str("call $__contract_violation\n");
+
+        // Then crash
+        wat.push_str(&self.indent_str());
+        if let Some(ref msg) = contract.message {
+            wat.push_str(&format!("unreachable  ;; Contract violation: {}\n", msg));
+        } else {
+            wat.push_str("unreachable  ;; Contract violation\n");
+        }
+
+        self.indent -= 1;
+        wat.push_str(&self.indent_str());
+        wat.push_str("end\n");
+
+        // R7: Audit logging (if enabled)
+        if self.enable_audit {
+            if let Some(&func_id) = self.function_id_map.get(func_name) {
+                let audit_type = if is_precondition { 2 } else { 3 }; // PRECOND=2, POSTCOND=3
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!(";; Audit: log {} check (func_id={}, status=OK)\n",
+                    if is_precondition { "precondition" } else { "postcondition" }, func_id));
+
+                // Call __audit_log(type, func_id, status=OK)
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("i32.const {}  ;; type\n", audit_type));
+                wat.push_str(&self.indent_str());
+                wat.push_str(&format!("i32.const {}  ;; func_id\n", func_id));
+                wat.push_str(&self.indent_str());
+                wat.push_str("i32.const 0  ;; status=OK\n");
+                wat.push_str(&self.indent_str());
+                wat.push_str("call $__audit_log\n");
+            }
+        }
+
+        Ok(wat)
+    }
+
+    fn expr_to_string(&self, expr: &TypedExpression) -> String {
+        match expr {
+            TypedExpression::Number(n) => n.to_string(),
+            TypedExpression::Bool(b) => b.to_string(),
+            TypedExpression::Variable(name) => name.clone(),
+            TypedExpression::UnaryOp { operation: _, operand } => {
+                format!("not {}", self.expr_to_string(operand))
+            }
+            TypedExpression::BinaryOp { operation, left, right } => {
+                let op_str = match operation {
+                    BinaryOperation::Add => "+",
+                    BinaryOperation::Subtract => "-",
+                    BinaryOperation::Multiply => "*",
+                    BinaryOperation::Divide => "/",
+                    BinaryOperation::Modulo => "%",
+                    BinaryOperation::Equal => "==",
+                    BinaryOperation::NotEqual => "!=",
+                    BinaryOperation::Greater => ">",
+                    BinaryOperation::Less => "<",
+                    BinaryOperation::GreaterEqual => ">=",
+                    BinaryOperation::LessEqual => "<=",
+                    BinaryOperation::And => "and",
+                    BinaryOperation::Or => "or",
+                };
+                format!("{} {} {}", self.expr_to_string(left), op_str, self.expr_to_string(right))
+            }
+            TypedExpression::Call { function, args } => {
+                let args_str = args.iter()
+                    .map(|a| self.expr_to_string(a))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("{}({})", function, args_str)
+            }
+            TypedExpression::StringLiteral(s) => format!("\"{}\"", s),
+            TypedExpression::ArrayLiteral { elements, .. } => {
+                let elems_str = elements.iter()
+                    .map(|e| self.expr_to_string(e))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("[{}]", elems_str)
+            }
+            TypedExpression::ArrayIndex { array, index, .. } => {
+                format!("{}[{}]", self.expr_to_string(array), self.expr_to_string(index))
+            }
+            TypedExpression::ArrayNew { length, .. } => {
+                format!("new array[{}]", self.expr_to_string(length))
+            }
+            TypedExpression::StructLiteral { struct_name, fields, .. } => {
+                let fields_str = fields.iter()
+                    .map(|(name, expr)| format!("{}: {}", name, self.expr_to_string(expr)))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("{} {{ {} }}", struct_name, fields_str)
+            }
+            TypedExpression::FieldAccess { object, field, .. } => {
+                format!("{}.{}", self.expr_to_string(object), field)
+            }
+            TypedExpression::EnumVariant { enum_name, variant, .. } => {
+                format!("{}::{}", enum_name, variant)
+            }
+            TypedExpression::ExternalCall { module, function, .. } => {
+                format!("{}::{}", module, function)
+            }
+        }
+    }
+
+    fn generate_inverted_condition(&mut self, expr: &TypedExpression) -> Result<String> {
+        match expr {
+            // For comparison operations, invert only if both operands are simple
+            TypedExpression::BinaryOp { operation, left, right } => {
+                // Check if both operands are simple (Variable, Number, or Bool)
+                let left_simple = matches!(**left, TypedExpression::Variable(_) | TypedExpression::Number(_) | TypedExpression::Bool(_));
+                let right_simple = matches!(**right, TypedExpression::Variable(_) | TypedExpression::Number(_) | TypedExpression::Bool(_));
+
+                if left_simple && right_simple {
+                    if let Some(inverted_op) = operation.invert() {
+                        let mut wat = String::new();
+
+                        // Determine the type of the left operand to generate type-specific WAT
+                        let left_type = self.infer_expr_type(left);
+
+                        // Generate left expression
+                        wat.push_str(&self.generate_expression(left)?);
+
+                        // Generate right expression with type coercion for literals
+                        if let TypedExpression::Number(n) = **right {
+                            wat.push_str(&self.indent_str());
+                            match left_type {
+                                Type::Int32 => wat.push_str(&format!("i32.const {}\n", n as i32)),
+                                Type::Int64 => wat.push_str(&format!("i64.const {}\n", n as i64)),
+                                Type::Float32 => wat.push_str(&format!("f32.const {}\n", n)),
+                                _ => wat.push_str(&format!("f64.const {}\n", n)),
+                            }
+                        } else {
+                            wat.push_str(&self.generate_expression(right)?);
+                        }
+
+                        wat.push_str(&self.indent_str());
+
+                        let wasm_instr = match left_type {
+                            Type::Int32 => match inverted_op {
+                                BinaryOperation::Equal => "i32.eq",
+                                BinaryOperation::NotEqual => "i32.ne",
+                                BinaryOperation::Greater => "i32.gt_s",
+                                BinaryOperation::Less => "i32.lt_s",
+                                BinaryOperation::GreaterEqual => "i32.ge_s",
+                                BinaryOperation::LessEqual => "i32.le_s",
+                                _ => inverted_op.to_wasm(),
+                            },
+                            Type::Int64 => match inverted_op {
+                                BinaryOperation::Equal => "i64.eq",
+                                BinaryOperation::NotEqual => "i64.ne",
+                                BinaryOperation::Greater => "i64.gt_s",
+                                BinaryOperation::Less => "i64.lt_s",
+                                BinaryOperation::GreaterEqual => "i64.ge_s",
+                                BinaryOperation::LessEqual => "i64.le_s",
+                                _ => inverted_op.to_wasm(),
+                            },
+                            Type::Float32 => match inverted_op {
+                                BinaryOperation::Equal => "f32.eq",
+                                BinaryOperation::NotEqual => "f32.ne",
+                                BinaryOperation::Greater => "f32.gt",
+                                BinaryOperation::Less => "f32.lt",
+                                BinaryOperation::GreaterEqual => "f32.ge",
+                                BinaryOperation::LessEqual => "f32.le",
+                                _ => inverted_op.to_wasm(),
+                            },
+                            _ => inverted_op.to_wasm(), // f64 default
+                        };
+
+                        wat.push_str(&format!("{}\n", wasm_instr));
+                        return Ok(wat);
+                    }
+                }
+
+                // Complex expression or can't invert, use i32.eqz fallback
+                let mut wat = self.generate_expression(expr)?;
+                wat.push_str(&self.indent_str());
+                wat.push_str("i32.eqz\n");
+                Ok(wat)
+            }
+            // For NOT operation, just return the operand (double negation)
+            TypedExpression::UnaryOp { operation, operand } if *operation == UnaryOperation::Not => {
+                self.generate_expression(operand)
+            }
+            // For other expressions, use i32.eqz to negate
+            _ => {
+                let mut wat = self.generate_expression(expr)?;
+                wat.push_str(&self.indent_str());
+                wat.push_str("i32.eqz\n");
+                Ok(wat)
+            }
+        }
+    }
+
+    fn generate_statement_with_postconditions(
+        &mut self,
+        stmt: &TypedStatement,
+        postconditions: &[TypedContract],
+        func_name: &str,
+    ) -> Result<String> {
+        match stmt {
+            TypedStatement::Return { value } => {
+                let mut wat = String::new();
+
+                if let Some(val) = value {
+                    // Optimize: if already returning $result variable, don't generate redundant get/set
+                    let is_result_var = matches!(val, TypedExpression::Variable(name) if name == "result");
+
+                    if !is_result_var {
+                        // Set result
+                        wat.push_str(&self.generate_expression(val)?);
+                        wat.push_str(&self.indent_str());
+                        wat.push_str("local.set $result\n");
+                    }
+
+                    // Check postconditions
+                    for contract in postconditions {
+                        wat.push_str(&self.generate_contract_check(contract, false, func_name)?);
+                    }
+
+                    // Return result
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("local.get $result\n");
+                } else {
+                    // void return - no postcondition check needed
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("return\n");
+                }
+
+                Ok(wat)
+            }
+            TypedStatement::If { condition, then, else_block } => {
+                // Check if this is an if with returns in all branches (and we have postconditions)
+                let then_has_return = self.contains_return(then);
+                let else_has_return = !else_block.is_empty() && self.contains_return(else_block);
+
+                if then_has_return && else_has_return {
+                    // Both branches return - generate as expression form
+                    let mut wat = String::new();
+
+                    // Generate condition
+                    wat.push_str(&self.generate_expression(condition)?);
+
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("if (result f64)\n");
+                    self.indent += 1;
+
+                    // Then block - extract return value
+                    for stmt in then {
+                        if let TypedStatement::Return { value: Some(expr) } = stmt {
+                            wat.push_str(&self.generate_expression(expr)?);
+                        }
+                    }
+
+                    self.indent -= 1;
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("else\n");
+                    self.indent += 1;
+
+                    // Else block - extract return value
+                    for stmt in else_block {
+                        if let TypedStatement::Return { value: Some(expr) } = stmt {
+                            wat.push_str(&self.generate_expression(expr)?);
+                        }
+                    }
+
+                    self.indent -= 1;
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("end\n");
+
+                    // Store result, check postconditions, return
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("local.set $result\n");
+
+                    for contract in postconditions {
+                        wat.push_str(&self.generate_contract_check(contract, false, func_name)?);
+                    }
+
+                    wat.push_str(&self.indent_str());
+                    wat.push_str("local.get $result\n");
+
+                    Ok(wat)
+                } else {
+                    // Regular if statement
+                    self.generate_statement(stmt)
+                }
+            }
+            _ => self.generate_statement(stmt),
+        }
+    }
+
+    /// Collect all string literals from the module
+    fn collect_strings(&mut self, module: &TypedModule) {
+        for func in &module.functions {
+            self.collect_strings_from_function(func);
+        }
+    }
+
+    fn collect_strings_from_function(&mut self, func: &TypedFunction) {
+        for stmt in &func.body {
+            self.collect_strings_from_statement(stmt);
+        }
+        // Also collect from contracts
+        for contract in &func.requires {
+            self.collect_strings_from_expr(&contract.condition);
+        }
+        for contract in &func.ensures {
+            self.collect_strings_from_expr(&contract.condition);
+        }
+    }
+
+    fn collect_strings_from_statement(&mut self, stmt: &TypedStatement) {
+        match stmt {
+            TypedStatement::Declare { value: Some(expr), .. }
+            | TypedStatement::Assign { value: expr, .. }
+            | TypedStatement::Return { value: Some(expr) } => {
+                self.collect_strings_from_expr(expr);
+            }
+            TypedStatement::ArraySet { index, value, .. } => {
+                self.collect_strings_from_expr(index);
+                self.collect_strings_from_expr(value);
+            }
+            TypedStatement::Call { args, .. } => {
+                for arg in args {
+                    self.collect_strings_from_expr(arg);
+                }
+            }
+            TypedStatement::If { condition, then, else_block } => {
+                self.collect_strings_from_expr(condition);
+                for s in then {
+                    self.collect_strings_from_statement(s);
+                }
+                for s in else_block {
+                    self.collect_strings_from_statement(s);
+                }
+            }
+            TypedStatement::While { condition, body } => {
+                self.collect_strings_from_expr(condition);
+                for s in body {
+                    self.collect_strings_from_statement(s);
+                }
+            }
+            TypedStatement::For { start, end, body, .. } => {
+                self.collect_strings_from_expr(start);
+                self.collect_strings_from_expr(end);
+                for s in body {
+                    self.collect_strings_from_statement(s);
+                }
+            }
+            TypedStatement::DeclareMulti { declarations } => {
+                for decl in declarations {
+                    if let Some(expr) = &decl.value {
+                        self.collect_strings_from_expr(expr);
+                    }
+                }
+            }
+            TypedStatement::Print { value } => {
+                self.has_print_statement = true;
+                self.collect_strings_from_expr(value);
+            }
+            _ => {}
+        }
+    }
+
+    fn collect_strings_from_expr(&mut self, expr: &TypedExpression) {
+        match expr {
+            TypedExpression::StringLiteral(s) => {
+                if !self.string_pool.contains_key(s) {
+                    let offset = self.string_data_offset;
+                    // Reserve space: 4 bytes for length + string bytes
+                    self.string_data_offset += 4 + s.len();
+                    self.string_pool.insert(s.clone(), offset);
+                }
+            }
+            TypedExpression::BinaryOp { left, right, .. } => {
+                self.collect_strings_from_expr(left);
+                self.collect_strings_from_expr(right);
+            }
+            TypedExpression::UnaryOp { operand, .. } => {
+                self.collect_strings_from_expr(operand);
+            }
+            TypedExpression::Call { args, .. } => {
+                for arg in args {
+                    self.collect_strings_from_expr(arg);
+                }
+            }
+            TypedExpression::ArrayLiteral { elements, .. } => {
+                for elem in elements {
+                    self.collect_strings_from_expr(elem);
+                }
+            }
+            TypedExpression::ArrayIndex { array, index, .. } => {
+                self.collect_strings_from_expr(array);
+                self.collect_strings_from_expr(index);
+            }
+            TypedExpression::ArrayNew { length, .. } => {
+                self.collect_strings_from_expr(length);
+            }
+            _ => {}
+        }
+    }
+
+    /// Generate WASM data section with string literals
+    fn generate_data_section(&self) -> Result<String> {
+        let mut wat = String::new();
+
+        // Sort strings by offset for consistent output
+        let mut strings: Vec<(&String, &usize)> = self.string_pool.iter().collect();
+        strings.sort_by_key(|(_, offset)| *offset);
+
+        for (string, offset) in strings {
+            // Escape string for comment display
+            let escaped_comment = string.replace('\\', "\\\\").replace('\n', "\\n").replace('\r', "\\r").replace('\t', "\\t");
+            wat.push_str(&self.indent_str());
+            wat.push_str(&format!(";; String: \"{}\"\n", escaped_comment));
+
+            // Data section: (data (i32.const offset) "length_as_4_bytes + string_bytes")
+            wat.push_str(&self.indent_str());
+            wat.push_str(&format!("(data (i32.const {}) \"", offset));
+
+            // Write length as 4 little-endian bytes
+            let len = string.len() as u32;
+            for byte in len.to_le_bytes() {
+                wat.push_str(&format!("\\{:02x}", byte));
+            }
+
+            // Write string bytes (escaped)
+            for byte in string.as_bytes() {
+                if *byte >= 32 && *byte <= 126 && *byte != b'"' && *byte != b'\\' {
+                    wat.push(*byte as char);
+                } else {
+                    wat.push_str(&format!("\\{:02x}", byte));
+                }
+            }
+
+            wat.push_str("\")\n");
+        }
+
+        wat.push('\n');
+        Ok(wat)
+    }
+
+    /// Calculate the size (in bytes) of a field type
+    fn field_size(&self, field_type: &Type) -> usize {
+        match field_type {
+            Type::Int32 | Type::Bool => 4,
+            Type::Int64 => 8,
+            Type::Float32 => 4,
+            Type::Float64 => 8,
+            Type::String => 4, // Pointer
+            Type::Array(_) => 4, // Pointer
+            Type::Struct(_) | Type::Enum(_) | Type::Option(_) | Type::Result { .. } | Type::Name(_) => 4, // Pointer
+            Type::Void => 0,
+        }
+    }
+
+    /// Get the offset of a field in a struct (in bytes)
+    fn get_field_offset(&self, struct_name: &str, field_name: &str) -> Result<usize> {
+        // Get the struct definition
+        let struct_def = self.structs.get(struct_name)
+            .ok_or_else(|| anyhow::anyhow!("Unknown struct '{}'", struct_name))?;
+
+        // Calculate offset by summing sizes of fields before this one
+        let mut offset = 0;
+        for field in &struct_def.fields {
+            if field.name == field_name {
+                return Ok(offset);
+            }
+            offset += self.field_size(&field.field_type);
+        }
+
+        Err(anyhow::anyhow!(
+            "Field '{}' not found in struct '{}'",
+            field_name,
+            struct_name
+        ))
+    }
+
+    /// Calculate the maximum data size for an enum (largest variant)
+    fn enum_max_data_size(&self, enum_def: &EnumDef) -> usize {
+        enum_def.variants.iter()
+            .map(|variant| {
+                variant.fields.iter()
+                    .map(|field| self.field_size(&field.field_type))
+                    .sum()
+            })
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// Calculate total size of an enum (tag + padding + max data)
+    fn enum_total_size(&self, enum_def: &EnumDef) -> usize {
+        let tag_size = 4;  // i32 tag
+        let padding = 4;   // Alignment padding
+        let data_size = self.enum_max_data_size(enum_def);
+        tag_size + padding + data_size
+    }
+
+    /// Get the tag (index) for a variant
+    fn get_variant_tag(&self, enum_def: &EnumDef, variant_name: &str) -> Option<usize> {
+        enum_def.variants.iter()
+            .position(|v| v.name == variant_name)
+    }
+
+    /// Generate WASI imports from module imports field
+    fn generate_wasi_imports(&self, module: &TypedModule, has_print: bool) -> Result<String> {
+        let mut wat = String::new();
+        let mut imported = std::collections::HashSet::new();
+
+        // Auto-import fd_write if print is used
+        if has_print {
+            wat.push_str(&self.indent_str());
+            wat.push_str(";; WASI imports for I/O\n");
+            wat.push_str(&self.indent_str());
+            wat.push_str("(import \"wasi_snapshot_preview1\" \"fd_write\"\n");
+            wat.push_str(&self.indent_str());
+            wat.push_str("  (func $fd_write (param i32 i32 i32 i32) (result i32)))\n\n");
+            imported.insert("wasi_snapshot_preview1::fd_write".to_string());
+        }
+
+        // Process user-defined imports
+        for import in &module.imports {
+            if imported.contains(import) {
+                continue; // Skip if already imported
+            }
+
+            // Parse import string: "module::function"
+            let parts: Vec<&str> = import.split("::").collect();
+            if parts.len() != 2 {
+                return Err(anyhow::anyhow!(
+                    "Invalid import format: '{}'. Expected 'module::function'",
+                    import
+                ));
+            }
+
+            let module_name = parts[0];
+            let function_name = parts[1];
+
+            // Get signature from registry
+            let signature = self.get_wasi_signature(module_name, function_name)?;
+
+            wat.push_str(&self.indent_str());
+            wat.push_str(&format!(";; Import: {}\n", import));
+            wat.push_str(&self.indent_str());
+            wat.push_str(&format!("(import \"{}\" \"{}\"\n", module_name, function_name));
+            wat.push_str(&self.indent_str());
+            wat.push_str(&format!("  (func ${} {}))\n\n", function_name, signature));
+
+            imported.insert(import.clone());
+        }
+
+        Ok(wat)
+    }
+
+    /// Get WASI function signature
+    fn get_wasi_signature(&self, module: &str, function: &str) -> Result<String> {
+        // WASI signature registry
+        let signature = match (module, function) {
+            ("wasi_snapshot_preview1", "fd_write") => "(param i32 i32 i32 i32) (result i32)",
+            ("wasi_snapshot_preview1", "fd_read") => "(param i32 i32 i32 i32) (result i32)",
+            ("wasi_snapshot_preview1", "fd_close") => "(param i32) (result i32)",
+            ("wasi_snapshot_preview1", "fd_seek") => "(param i32 i64 i32 i32) (result i32)",
+            ("wasi_snapshot_preview1", "path_open") => "(param i32 i32 i32 i32 i32 i64 i64 i32 i32) (result i32)",
+            ("wasi_snapshot_preview1", "path_create_directory") => "(param i32 i32 i32) (result i32)",
+            ("wasi_snapshot_preview1", "path_remove_directory") => "(param i32 i32 i32) (result i32)",
+            ("wasi_snapshot_preview1", "environ_get") => "(param i32 i32) (result i32)",
+            ("wasi_snapshot_preview1", "environ_sizes_get") => "(param i32 i32) (result i32)",
+            ("wasi_snapshot_preview1", "clock_time_get") => "(param i32 i64 i32) (result i32)",
+            ("wasi_snapshot_preview1", "random_get") => "(param i32 i32) (result i32)",
+            _ => {
+                return Err(anyhow::anyhow!(
+                    "Unknown WASI function: {}::{}",
+                    module,
+                    function
+                ));
+            }
+        };
+
+        Ok(signature.to_string())
+    }
+
+    fn indent_str(&self) -> String {
+        "  ".repeat(self.indent)
+    }
+}

@@ -1,0 +1,49 @@
+{
+  "module": "ownership_use_after_move",
+  "imports": [],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "test_use_after_move",
+      "params": [{"name": "mode", "type": "int32"}],
+      "returns": "void",
+      "requires": [{"condition": {"operation": "greater_equal", "operands": ["mode", 0]}}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "call",
+          "function": "__array_new",
+          "args": [3],
+          "store_in": "arr"
+        },
+        {
+          "statement": "declare",
+          "name": "arr2",
+          "type": "array<int32>",
+          "value": {"move": "arr"}
+        },
+        {
+          "statement": "print",
+          "value": "arr"
+        }
+      ]
+    },
+    {
+      "visibility": "private",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "call",
+          "function": "test_use_after_move",
+          "args": [0]
+        }
+      ]
+    }
+  ]
+}

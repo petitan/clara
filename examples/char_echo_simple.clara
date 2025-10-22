@@ -1,0 +1,145 @@
+{
+  "module": "char_echo_simple",
+  "imports": [],
+  "enums": [],
+  "structs": [],
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "process_string",
+      "params": [],
+      "returns": "int32",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": "Creating character array...\n"
+        },
+        {
+          "statement": "declare",
+          "name": "chars",
+          "type": "int32[]",
+          "value": {
+            "array": [72, 101, 108, 108, 111]
+          }
+        },
+        {
+          "statement": "print",
+          "value": "Characters in array: H e l l o\n"
+        },
+        {
+          "statement": "print",
+          "value": "Processing each character:\n"
+        },
+        {
+          "statement": "declare",
+          "name": "i",
+          "type": "int32",
+          "value": 0
+        },
+        {
+          "statement": "while",
+          "condition": {
+            "operation": "less",
+            "operands": ["i", 5]
+          },
+          "body": [
+            {
+              "statement": "declare",
+              "name": "ch",
+              "type": "int32"
+            },
+            {
+              "statement": "assign",
+              "name": "ch",
+              "value": {
+                "array_index": {
+                  "array": "chars",
+                  "index": "i"
+                }
+              }
+            },
+            {
+              "statement": "print",
+              "value": "Character "
+            },
+            {
+              "statement": "print",
+              "value": "i"
+            },
+            {
+              "statement": "print",
+              "value": " has ASCII value: "
+            },
+            {
+              "statement": "print",
+              "value": "ch"
+            },
+            {
+              "statement": "print",
+              "value": "\n"
+            },
+            {
+              "statement": "assign",
+              "name": "i",
+              "value": {
+                "operation": "add",
+                "operands": ["i", 1]
+              }
+            }
+          ]
+        },
+        {
+          "statement": "print",
+          "value": "\nArray processing complete!\n"
+        },
+        {
+          "statement": "return",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [{"condition": true}],
+      "ensures": [],
+      "body": [
+        {
+          "statement": "print",
+          "value": "=== Character Array Demo ===\n"
+        },
+        {
+          "statement": "print",
+          "value": "\n"
+        },
+        {
+          "statement": "declare",
+          "name": "count",
+          "type": "int32"
+        },
+        {
+          "statement": "call",
+          "function": "process_string",
+          "args": [],
+          "store_in": "count"
+        },
+        {
+          "statement": "print",
+          "value": "\nProcessed "
+        },
+        {
+          "statement": "print",
+          "value": "count"
+        },
+        {
+          "statement": "print",
+          "value": " characters.\n"
+        }
+      ]
+    }
+  ]
+}

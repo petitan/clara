@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>CLARA TTY Echo Demo - External Function Calls</title>
+  <style>
+    body {
+      font-family: 'Consolas', 'Monaco', monospace;
+      padding: 20px;
+      background: linear-gradient(135deg, #1e1e1e 0%, #2d2d30 100%);
+      color: #00ff00;
+      margin: 0;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: rgba(0, 0, 0, 0.5);
+      border: 2px solid #00ff00;
+      border-radius: 8px;
+      padding: 30px;
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+    }
+    h1 {
+      color: #00ff00;
+      text-align: center;
+      text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+      margin-top: 0;
+      font-size: 28px;
+    }
+    h2 {
+      color: #00ccff;
+      border-bottom: 2px solid #00ccff;
+      padding-bottom: 8px;
+      margin-top: 30px;
+      font-size: 20px;
+    }
+    #output {
+      white-space: pre-wrap;
+      font-size: 16px;
+      line-height: 1.6;
+      background: #0a0a0a;
+      padding: 20px;
+      border-radius: 4px;
+      border: 1px solid #333;
+      min-height: 200px;
+      color: #00ff00;
+    }
+    .info {
+      background: rgba(0, 100, 200, 0.1);
+      border-left: 4px solid #0080ff;
+      padding: 15px;
+      margin: 20px 0;
+      border-radius: 4px;
+      color: #00ccff;
+      font-size: 14px;
+    }
+    .feature {
+      margin: 10px 0;
+      padding: 8px;
+      background: rgba(0, 255, 0, 0.05);
+      border-left: 3px solid #00ff00;
+      font-size: 14px;
+    }
+    .code {
+      background: #1a1a1a;
+      padding: 12px;
+      border-radius: 4px;
+      border: 1px solid #333;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      overflow-x: auto;
+      color: #ffaa00;
+    }
+    .status {
+      text-align: center;
+      padding: 15px;
+      margin: 20px 0;
+      background: rgba(0, 255, 0, 0.1);
+      border: 2px solid #00ff00;
+      border-radius: 4px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚀 CLARA External Function Call Demo</h1>
+
+    <div class="info">
+      <strong>Feature Showcase:</strong> This demo demonstrates CLARA's new external function call capability!
+      <br><br>
+      The program calls WASI functions (<code>fd_write</code>) directly from CLARA code using the new
+      <code>external_call</code> expression type.
+    </div>
+
+    <h2>📋 Output</h2>
+    <div id="output">Loading WASM module...</div>
+
+    <h2>🔧 How It Works</h2>
+    <div class="feature">
+      ✅ <strong>Type-Safe FFI:</strong> External calls are type-checked at compile time
+    </div>
+    <div class="feature">
+      ✅ <strong>WASI Integration:</strong> Direct access to 6 WASI functions (fd_read, fd_write, fd_close, fd_seek, random_get, clock_time_get)
+    </div>
+    <div class="feature">
+      ✅ <strong>Return Values:</strong> External functions return status codes (int32)
+    </div>
+
+    <h2>📝 CLARA Code Example</h2>
+    <div class="code">
+{
+  "statement": "assign",
+  "name": "result",
+  "value": {
+    "external_module": "wasi_snapshot_preview1",
+    "external_function": "fd_write",
+    "args": ["stdout", "msg_ptr", "msg_len", "bytes_written_ptr"]
+  }
+}
+    </div>
+
+    <h2>⚙️ Generated WebAssembly</h2>
+    <div class="code">
+;; External call: wasi_snapshot_preview1::fd_write
+local.get $stdout
+local.get $msg_ptr
+local.get $msg_len
+local.get $bytes_written_ptr
+call $fd_write
+local.set $result
+    </div>
+
+    <div class="status" id="status">Initializing...</div>
+  </div>
+
+  <script>
+    // WASI fd_write polyfill - writes to DOM
+    const output = document.getElementById('output');
+    const status = document.getElementById('status');
+
+    output.textContent = '';
+
+    const wasiImports = {
+      wasi_snapshot_preview1: {
+        fd_write: (fd, iov, iovcnt, pwritten) => {
+          console.log(`fd_write called: fd=${fd}, iov=${iov}, iovcnt=${iovcnt}, pwritten=${pwritten}`);
+
+          if (fd !== 1 && fd !== 2) {
+            console.warn('Only stdout (1) and stderr (2) supported');
+            return -1;
+          }
+
+          const memory = wasmModule.exports.memory;
+          const view = new DataView(memory.buffer);
+          const decoder = new TextDecoder();
+
+          let written = 0;
+          for (let i = 0; i < iovcnt; i++) {
+            const ptr = view.getUint32(iov + i * 8, true);
+            const len = view.getUint32(iov + i * 8 + 4, true);
+            const bytes = new Uint8Array(memory.buffer, ptr, len);
+            const text = decoder.decode(bytes);
+            output.textContent += text;
+            written += len;
+          }
+
+          // Write the number of bytes written to the output pointer
+          view.setUint32(pwritten, written, true);
+
+          console.log(`fd_write: wrote ${written} bytes`);
+          return 0; // Success
+        },
+
+        fd_read: (fd, iov, iovcnt, pread) => {
+          console.log(`fd_read called: fd=${fd}, iov=${iov}, iovcnt=${iovcnt}, pread=${pread}`);
+          // In browser, we can't read from stdin, so just return 0 bytes read
+          const memory = wasmModule.exports.memory;
+          const view = new DataView(memory.buffer);
+          view.setUint32(pread, 0, true);
+          return 0;
+        }
+      }
+    };
+
+    let wasmModule;
+
+    WebAssembly.instantiateStreaming(fetch('tty_echo.wasm'), wasiImports)
+      .then(result => {
+        wasmModule = result.instance;
+        console.log('WASM module loaded successfully');
+        console.log('Exports:', Object.keys(wasmModule.exports));
+
+        status.textContent = '✅ Module Loaded - Executing _start()...';
+        status.style.background = 'rgba(0, 200, 0, 0.2)';
+
+        // Run the _start function
+        wasmModule.exports._start();
+
+        status.textContent = '✅ External Function Calls Completed Successfully!';
+        status.style.background = 'rgba(0, 255, 0, 0.2)';
+        status.style.borderColor = '#00ff00';
+      })
+      .catch(err => {
+        console.error('Error loading WASM:', err);
+        output.textContent = '❌ Error loading WASM module:\n' + err.message;
+        status.textContent = '❌ Failed to load module';
+        status.style.background = 'rgba(255, 0, 0, 0.2)';
+        status.style.borderColor = '#ff0000';
+        status.style.color = '#ff0000';
+      });
+  </script>
+</body>
+</html>

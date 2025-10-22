@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CLARA WebAssembly Demo</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      color: white;
+      margin-bottom: 40px;
+    }
+
+    h1 {
+      font-size: 3em;
+      margin-bottom: 10px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .subtitle {
+      font-size: 1.2em;
+      opacity: 0.9;
+    }
+
+    .programs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 25px;
+      margin-bottom: 30px;
+    }
+
+    .program-card {
+      background: white;
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .program-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+    }
+
+    .program-card h2 {
+      color: #667eea;
+      margin-bottom: 15px;
+      font-size: 1.5em;
+    }
+
+    .program-card .description {
+      color: #666;
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    .input-group {
+      margin-bottom: 15px;
+    }
+
+    .input-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: #333;
+      font-weight: 500;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .result {
+      margin-top: 15px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-left: 4px solid #667eea;
+      border-radius: 5px;
+      font-family: 'Courier New', monospace;
+      min-height: 50px;
+    }
+
+    .result .value {
+      font-size: 24px;
+      font-weight: bold;
+      color: #667eea;
+      margin-top: 5px;
+    }
+
+    .status {
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 10px;
+      color: white;
+      text-align: center;
+    }
+
+    .status.loading {
+      background: rgba(255,255,255,0.3);
+    }
+
+    .status.ready {
+      background: rgba(76, 175, 80, 0.3);
+    }
+
+    .status.error {
+      background: rgba(244, 67, 54, 0.3);
+    }
+
+    footer {
+      text-align: center;
+      color: white;
+      margin-top: 40px;
+      opacity: 0.8;
+    }
+
+    .code-block {
+      background: #1e1e1e;
+      color: #d4d4d4;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      max-height: 400px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .code-block.visible {
+      display: block;
+    }
+
+    .code-toggle {
+      margin-top: 10px;
+      padding: 8px 15px;
+      background: #f0f0f0;
+      color: #667eea;
+      border: 1px solid #667eea;
+      font-size: 14px;
+    }
+
+    .code-toggle:hover {
+      background: #e8e8ff;
+    }
+
+    .label-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      background: #667eea;
+      color: white;
+      border-radius: 12px;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🚀 CLARA WebAssembly Demo</h1>
+      <p class="subtitle">AI-Friendly Language → Blazing Fast WASM</p>
+    </header>
+
+    <div id="status" class="status loading">
+      📦 Loading WASM modules...
+    </div>
+
+    <div class="programs">
+      <!-- MAX (IF Statement) -->
+      <div class="program-card">
+        <span class="label-badge">IF/ELSE</span>
+        <h2>Max(a, b)</h2>
+        <p class="description">
+          Returns the larger of two numbers using IF/ELSE control flow.
+        </p>
+        <div class="input-group">
+          <label>Number A:</label>
+          <input type="number" id="max-a" value="10" step="any">
+        </div>
+        <div class="input-group">
+          <label>Number B:</label>
+          <input type="number" id="max-b" value="5" step="any">
+        </div>
+        <button onclick="runMax()">Calculate Max</button>
+        <button class="code-toggle" onclick="toggleCode('max-code')">Show CLARA Code</button>
+        <div class="result" id="max-result">
+          <div style="color: #666;">Result will appear here...</div>
+        </div>
+        <div class="code-block" id="max-code">
+<pre>{
+  "function": "max",
+  "params": [
+    {"name": "a", "type": "number"},
+    {"name": "b", "type": "number"}
+  ],
+  "returns": "number",
+  "body": [
+    {
+      "statement": "if",
+      "condition": {
+        "operation": "greater",
+        "operands": ["a", "b"]
+      },
+      "then": [
+        {"statement": "return", "value": "a"}
+      ],
+      "else": [
+        {"statement": "return", "value": "b"}
+      ]
+    }
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <!-- SUM (WHILE Loop) -->
+      <div class="program-card">
+        <span class="label-badge">WHILE</span>
+        <h2>Sum to N</h2>
+        <p class="description">
+          Calculates sum of numbers from 0 to N using WHILE loop.<br>
+          Example: sum(5) = 0+1+2+3+4 = 10
+        </p>
+        <div class="input-group">
+          <label>N:</label>
+          <input type="number" id="sum-n" value="10" min="0" max="1000">
+        </div>
+        <button onclick="runSum()">Calculate Sum</button>
+        <button class="code-toggle" onclick="toggleCode('sum-code')">Show CLARA Code</button>
+        <div class="result" id="sum-result">
+          <div style="color: #666;">Result will appear here...</div>
+        </div>
+        <div class="code-block" id="sum-code">
+<pre>{
+  "function": "sum_to_n",
+  "params": [{"name": "n", "type": "number"}],
+  "returns": "number",
+  "body": [
+    {"statement": "declare", "name": "i", "type": "number", "value": 0},
+    {"statement": "declare", "name": "sum", "type": "number", "value": 0},
+    {
+      "statement": "while",
+      "condition": {"operation": "less", "operands": ["i", "n"]},
+      "body": [
+        {
+          "statement": "assign",
+          "name": "sum",
+          "value": {"operation": "add", "operands": ["sum", "i"]}
+        },
+        {
+          "statement": "assign",
+          "name": "i",
+          "value": {"operation": "add", "operands": ["i", 1]}
+        }
+      ]
+    },
+    {"statement": "return", "value": "sum"}
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <!-- FACTORIAL (FOR Loop) -->
+      <div class="program-card">
+        <span class="label-badge">FOR</span>
+        <h2>Factorial(n)</h2>
+        <p class="description">
+          Calculates factorial using FOR loop.<br>
+          Example: 5! = 1×2×3×4×5 = 120
+        </p>
+        <div class="input-group">
+          <label>N:</label>
+          <input type="number" id="factorial-n" value="5" min="0" max="20">
+        </div>
+        <button onclick="runFactorial()">Calculate Factorial</button>
+        <button class="code-toggle" onclick="toggleCode('factorial-code')">Show CLARA Code</button>
+        <div class="result" id="factorial-result">
+          <div style="color: #666;">Result will appear here...</div>
+        </div>
+        <div class="code-block" id="factorial-code">
+<pre>{
+  "function": "factorial",
+  "params": [{"name": "n", "type": "number"}],
+  "returns": "number",
+  "body": [
+    {"statement": "declare", "name": "result", "type": "number", "value": 1},
+    {
+      "statement": "for",
+      "variable": "i",
+      "type": "number",
+      "start": 1,
+      "end": {"operation": "add", "operands": ["n", 1]},
+      "body": [
+        {
+          "statement": "assign",
+          "name": "result",
+          "value": {"operation": "multiply", "operands": ["result", "i"]}
+        }
+      ]
+    },
+    {"statement": "return", "value": "result"}
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <!-- FIBONACCI (IF + FOR) -->
+      <div class="program-card">
+        <span class="label-badge">IF+FOR</span>
+        <h2>Fibonacci(n)</h2>
+        <p class="description">
+          Calculates nth Fibonacci number using IF and FOR.<br>
+          Example: fib(10) = 55
+        </p>
+        <div class="input-group">
+          <label>N:</label>
+          <input type="number" id="fibonacci-n" value="10" min="0" max="30">
+        </div>
+        <button onclick="runFibonacci()">Calculate Fibonacci</button>
+        <button class="code-toggle" onclick="toggleCode('fibonacci-code')">Show CLARA Code</button>
+        <div class="result" id="fibonacci-result">
+          <div style="color: #666;">Result will appear here...</div>
+        </div>
+        <div class="code-block" id="fibonacci-code">
+<pre>{
+  "function": "fibonacci",
+  "params": [{"name": "n", "type": "number"}],
+  "returns": "number",
+  "body": [
+    {
+      "statement": "if",
+      "condition": {"operation": "less_equal", "operands": ["n", 1]},
+      "then": [{"statement": "return", "value": "n"}],
+      "else": []
+    },
+    {"statement": "declare", "name": "prev", "type": "number", "value": 0},
+    {"statement": "declare", "name": "curr", "type": "number", "value": 1},
+    {"statement": "declare", "name": "temp", "type": "number", "value": 0},
+    {
+      "statement": "for",
+      "variable": "i",
+      "type": "number",
+      "start": 2,
+      "end": {"operation": "add", "operands": ["n", 1]},
+      "body": [
+        {
+          "statement": "assign",
+          "name": "temp",
+          "value": {"operation": "add", "operands": ["prev", "curr"]}
+        },
+        {"statement": "assign", "name": "prev", "value": "curr"},
+        {"statement": "assign", "name": "curr", "value": "temp"}
+      ]
+    },
+    {"statement": "return", "value": "curr"}
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <!-- DESIGN BY CONTRACT -->
+      <div class="program-card">
+        <span class="label-badge">DbC ⚖️</span>
+        <h2>Safe Divide</h2>
+        <p class="description">
+          Division with runtime contract checking!<br>
+          <strong>Precondition:</strong> divisor ≠ 0<br>
+          <strong>Postcondition:</strong> result × divisor = dividend<br>
+          Try dividing by 0 to see contract violation!
+        </p>
+        <div class="input-group">
+          <label>Dividend (a):</label>
+          <input type="number" id="divide-a" value="10" step="any">
+        </div>
+        <div class="input-group">
+          <label>Divisor (b):</label>
+          <input type="number" id="divide-b" value="2" step="any">
+        </div>
+        <button onclick="runSafeDivide()">Calculate</button>
+        <button class="code-toggle" onclick="toggleCode('divide-code')">Show CLARA Code</button>
+        <div class="result" id="divide-result">
+          <div style="color: #666;">Result will appear here...</div>
+        </div>
+        <div class="code-block" id="divide-code">
+<pre>{
+  "function": "safe_divide",
+  "params": [
+    {"name": "a", "type": "number"},
+    {"name": "b", "type": "number"}
+  ],
+  "returns": "number",
+  "requires": [
+    {
+      "condition": {"operation": "not_equal", "operands": ["b", 0]},
+      "message": "Divisor cannot be zero"
+    }
+  ],
+  "ensures": [
+    {
+      "condition": {
+        "operation": "equal",
+        "operands": [
+          {"operation": "multiply", "operands": ["result", "b"]},
+          "a"
+        ]
+      },
+      "message": "Result must satisfy: result * b == a"
+    }
+  ],
+  "body": [
+    {"statement": "return", "value": {"operation": "divide", "operands": ["a", "b"]}}
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <!-- BOOLEAN OPS (AND/OR/NOT) -->
+      <div class="program-card">
+        <span class="label-badge">AND/OR/NOT</span>
+        <h2>Can Access?</h2>
+        <p class="description">
+          Checks if someone can access using boolean OR.<br>
+          Returns true if member OR guest.
+        </p>
+        <div class="input-group">
+          <label>Is Member? (1=yes, 0=no):</label>
+          <input type="number" id="bool-member" value="0" min="0" max="1">
+        </div>
+        <div class="input-group">
+          <label>Is Guest? (1=yes, 0=no):</label>
+          <input type="number" id="bool-guest" value="1" min="0" max="1">
+        </div>
+        <button onclick="runBoolOps()">Check Access</button>
+        <button class="code-toggle" onclick="toggleCode('bool-code')">Show CLARA Code</button>
+        <div class="result" id="bool-result">
+          <div style="color: #666;">Result will appear here...</div>
+        </div>
+        <div class="code-block" id="bool-code">
+<pre>{
+  "function": "can_access",
+  "params": [
+    {"name": "is_member", "type": "bool"},
+    {"name": "is_guest", "type": "bool"}
+  ],
+  "returns": "bool",
+  "body": [
+    {
+      "statement": "return",
+      "value": {
+        "operation": "or",
+        "operands": ["is_member", "is_guest"]
+      }
+    }
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <!-- STRING DEMO -->
+      <div class="program-card">
+        <span class="label-badge">📝 STRINGS</span>
+        <h2>String Literals</h2>
+        <p class="description">
+          <strong>✨ String Support with Data Section!</strong><br>
+          String literals compiled to WebAssembly data section:<br>
+          • String interning (deduplication)<br>
+          • Magic number signatures (0x53545247)<br>
+          • Memory-safe operations<br>
+          • Compile-time embedding
+        </p>
+        <button onclick="runStringDemo()">Get String</button>
+        <button class="code-toggle" onclick="toggleCode('string-code')">Show CLARA Code</button>
+        <div class="result" id="string-result">
+          <div style="color: #666;">Result will appear here...</div>
+        </div>
+        <div class="code-block" id="string-code">
+<pre>{
+  "function": "get_hello",
+  "returns": "string",
+  "requires": [{"condition": true}],
+  "body": [
+    {"statement": "return", "value": "hello_world"}
+  ]
+}</pre>
+        </div>
+      </div>
+
+      <!-- ARRAY DEMO (Secure Runtime) -->
+      <div class="program-card">
+        <span class="label-badge">🔒 SECURE ARRAYS</span>
+        <h2>Array Demo</h2>
+        <p class="description">
+          <strong>🛡️ Secure Runtime with Magic Numbers!</strong><br>
+          Interactive demo showing array operations with:<br>
+          • Bounds checking<br>
+          • Magic number signatures (0x41525241)<br>
+          • Pointer validation<br>
+          • Memory corruption detection
+        </p>
+        <button onclick="window.location.href='array_demo.html'">🚀 Launch Array Demo</button>
+        <div style="margin-top: 15px; padding: 10px; background: #e7f3ff; border-left: 4px solid #2196F3; border-radius: 5px; font-size: 14px;">
+          <strong>Features:</strong><br>
+          ✓ Sum calculation with DbC<br>
+          ✓ Max finder with contracts<br>
+          ✓ Full security layer validation
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <p>⚡ Compiled from CLARA JSON to WebAssembly</p>
+      <p>Rust Compiler • Control Flow • Type Safe • Design by Contract ⚖️</p>
+    </footer>
+  </div>
+
+  <script>
+    let maxModule, sumModule, factorialModule, fibonacciModule, safeDivideModule, boolOpsModule, stringModule;
+    let modulesLoaded = 0;
+    const totalModules = 7;
+
+    async function loadWASM(url, name) {
+      try {
+        const response = await fetch(url);
+        const buffer = await response.arrayBuffer();
+        const module = await WebAssembly.instantiate(buffer);
+        console.log(`✅ Loaded: ${name}`);
+        return module.instance.exports;
+      } catch (err) {
+        console.error(`❌ Failed to load ${name}:`, err);
+        throw err;
+      }
+    }
+
+    async function init() {
+      const status = document.getElementById('status');
+      status.textContent = '📦 Loading WASM modules...';
+      status.className = 'status loading';
+
+      try {
+        [maxModule, sumModule, factorialModule, fibonacciModule, safeDivideModule, boolOpsModule, stringModule] = await Promise.all([
+          loadWASM('max.wasm', 'max'),
+          loadWASM('sum.wasm', 'sum_to_n'),
+          loadWASM('factorial.wasm', 'factorial'),
+          loadWASM('fibonacci.wasm', 'fibonacci'),
+          loadWASM('safe_divide.wasm', 'safe_divide'),
+          loadWASM('bool_ops.wasm', 'bool_ops'),
+          loadWASM('string_demo.wasm', 'string_demo')
+        ]);
+
+        status.textContent = '✅ All WASM modules loaded! Ready to calculate.';
+        status.className = 'status ready';
+      } catch (err) {
+        status.textContent = '❌ Failed to load WASM modules. Check console.';
+        status.className = 'status error';
+      }
+    }
+
+    function runMax() {
+      const a = parseFloat(document.getElementById('max-a').value);
+      const b = parseFloat(document.getElementById('max-b').value);
+
+      const result = maxModule.max(a, b);
+
+      document.getElementById('max-result').innerHTML = `
+        <div style="color: #666;">max(${a}, ${b}) =</div>
+        <div class="value">${result}</div>
+      `;
+    }
+
+    function runSum() {
+      const n = parseFloat(document.getElementById('sum-n').value);
+      const result = sumModule.sum_to_n(n);
+
+      document.getElementById('sum-result').innerHTML = `
+        <div style="color: #666;">sum(0 to ${n-1}) =</div>
+        <div class="value">${result}</div>
+      `;
+    }
+
+    function runFactorial() {
+      const n = parseFloat(document.getElementById('factorial-n').value);
+      const result = factorialModule.factorial(n);
+
+      document.getElementById('factorial-result').innerHTML = `
+        <div style="color: #666;">${n}! =</div>
+        <div class="value">${result.toLocaleString()}</div>
+      `;
+    }
+
+    function runFibonacci() {
+      const n = parseFloat(document.getElementById('fibonacci-n').value);
+      const result = fibonacciModule.fibonacci(n);
+
+      document.getElementById('fibonacci-result').innerHTML = `
+        <div style="color: #666;">fibonacci(${n}) =</div>
+        <div class="value">${result.toLocaleString()}</div>
+      `;
+    }
+
+    function runSafeDivide() {
+      const a = parseFloat(document.getElementById('divide-a').value);
+      const b = parseFloat(document.getElementById('divide-b').value);
+
+      try {
+        const result = safeDivideModule.safe_divide(a, b);
+        document.getElementById('divide-result').innerHTML = `
+          <div style="color: #666;">${a} ÷ ${b} =</div>
+          <div class="value">${result}</div>
+          <div style="margin-top: 10px; color: #4caf50; font-size: 14px;">
+            ✅ Contracts passed!<br>
+            • Precondition: b ≠ 0 ✓<br>
+            • Postcondition: ${result} × ${b} = ${a} ✓
+          </div>
+        `;
+      } catch (err) {
+        document.getElementById('divide-result').innerHTML = `
+          <div style="color: #666;">${a} ÷ ${b} =</div>
+          <div class="value" style="color: #f44336;">ERROR!</div>
+          <div style="margin-top: 10px; color: #f44336; font-size: 14px;">
+            ❌ Contract violation!<br>
+            WebAssembly threw an exception (unreachable instruction)<br>
+            ${b === 0 ? '<strong>Precondition failed:</strong> Divisor cannot be zero' : '<strong>Postcondition failed</strong>'}
+          </div>
+        `;
+        console.error('Contract violation:', err);
+      }
+    }
+
+    function runBoolOps() {
+      const isMember = parseInt(document.getElementById('bool-member').value);
+      const isGuest = parseInt(document.getElementById('bool-guest').value);
+      const result = boolOpsModule.can_access(isMember, isGuest);
+
+      document.getElementById('bool-result').innerHTML = `
+        <div style="color: #666;">can_access(${isMember ? 'true' : 'false'}, ${isGuest ? 'true' : 'false'}) =</div>
+        <div class="value">${result ? 'TRUE ✅' : 'FALSE ❌'}</div>
+      `;
+    }
+
+    function runStringDemo() {
+      const stringPtr = stringModule.get_hello();
+      const memory = new Uint8Array(stringModule.memory.buffer);
+
+      // Read string length (first 4 bytes, little-endian)
+      const length = memory[stringPtr] | (memory[stringPtr+1] << 8) |
+                     (memory[stringPtr+2] << 16) | (memory[stringPtr+3] << 24);
+
+      // Read string bytes
+      const stringBytes = memory.slice(stringPtr + 4, stringPtr + 4 + length);
+      const stringValue = new TextDecoder().decode(stringBytes);
+
+      document.getElementById('string-result').innerHTML = `
+        <div style="color: #666;">get_hello() returns:</div>
+        <div class="value">"${stringValue}"</div>
+        <div style="margin-top: 10px; color: #666; font-size: 14px;">
+          <strong>Memory details:</strong><br>
+          • Pointer: ${stringPtr}<br>
+          • Length: ${length} bytes<br>
+          • Encoding: UTF-8<br>
+          • Data section: compile-time embedded
+        </div>
+      `;
+    }
+
+    function toggleCode(codeId) {
+      const codeBlock = document.getElementById(codeId);
+      const button = event.target;
+
+      if (codeBlock.classList.contains('visible')) {
+        codeBlock.classList.remove('visible');
+        button.textContent = 'Show CLARA Code';
+      } else {
+        codeBlock.classList.add('visible');
+        button.textContent = 'Hide CLARA Code';
+      }
+    }
+
+    // Enter key support
+    document.querySelectorAll('input').forEach(input => {
+      input.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          const card = input.closest('.program-card');
+          const button = card.querySelector('button');
+          button.click();
+        }
+      });
+    });
+
+    // Auto-load on page load
+    window.onload = init;
+  </script>
+</body>
+</html>

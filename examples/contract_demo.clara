@@ -1,0 +1,109 @@
+{
+  "module": "contract_demo",
+  "functions": [
+    {
+      "visibility": "public",
+      "name": "safe_divide",
+      "params": [
+        {"name": "a", "type": "number"},
+        {"name": "b", "type": "number"}
+      ],
+      "returns": "number",
+      "requires": [
+        {
+          "condition": {
+            "operation": "not_equal",
+            "operands": ["b", 0]
+          },
+          "message": "❌ Hibás hívás: a nevező (b) nem lehet nulla!"
+        }
+      ],
+      "ensures": [
+        {
+          "condition": {
+            "operation": "equal",
+            "operands": [
+              {"operation": "multiply", "operands": ["result", "b"]},
+              "a"
+            ]
+          },
+          "message": "❌ Hibás eredmény: result * b nem egyezik a számlálóval (a)."
+        }
+      ],
+      "body": [
+        {
+          "statement": "return",
+          "value": {
+            "operation": "divide",
+            "operands": ["a", "b"]
+          }
+        }
+      ]
+    },
+    {
+      "visibility": "public",
+      "name": "_start",
+      "params": [],
+      "returns": "void",
+      "requires": [
+        {"condition": true}
+      ],
+      "body": [
+        {
+          "statement": "print",
+          "value": "╔══════════════════════════════════════════════════╗\n"
+        },
+        {
+          "statement": "print",
+          "value": "║     ⚡ FUTÁSIDEJŰ DESIGN BY CONTRACT DEMO ⚡      ║\n"
+        },
+        {
+          "statement": "print",
+          "value": "╚══════════════════════════════════════════════════╝\n\n"
+        },
+        {
+          "statement": "print",
+          "value": "👉 Példa: safe_divide(a, b)\n\n"
+        },
+        {
+          "statement": "declare",
+          "name": "ok",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "safe_divide",
+          "args": [10, 2],
+          "store_in": "ok"
+        },
+        {
+          "statement": "print",
+          "value": "  safe_divide(10, 2) = "
+        },
+        {
+          "statement": "print",
+          "value": "████████ (5)\n\n"
+        },
+        {
+          "statement": "print",
+          "value": "👉 Második hívás (hiba várható): safe_divide(3, 0)\n\n"
+        },
+        {
+          "statement": "declare",
+          "name": "bad",
+          "type": "number"
+        },
+        {
+          "statement": "call",
+          "function": "safe_divide",
+          "args": [3, 0],
+          "store_in": "bad"
+        },
+        {
+          "statement": "print",
+          "value": "  safe_divide(3, 0) = ❌ NEM SZABAD IDE ELJUTNI\n"
+        }
+      ]
+    }
+  ]
+}
